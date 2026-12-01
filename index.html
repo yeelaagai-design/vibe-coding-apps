@@ -1,0 +1,849 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>בונים אפליקציה ב-Vibe Coding</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;700&family=Rubik:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday workshop tool for teachers, warm, clear, unhurried
+   IDEA a builder's workbook: pick a path, gather materials, follow the route, assemble the prompt
+   PICTURE three illustrated path cards, then a ringed four-station route echoing the logo's circles
+   COLOUR white ground, eggplant ink and band, brand plum #80598F, one accent per path (teal, coral, blue)
+   TYPE Rubik display + Heebo text
+   LAYOUT logo bar, title beside ring art, cards in a row; cards turn into rows below 900px, everything stacks below 600px */
+:root{color-scheme:light;--ink:#2B1B35;--mut:#6A5874;--plum:#80598F;--egg:#3E2449;--lil:#F5F0F9;--lil2:#E9DFF1;--line:#DCD0E6;--tc:#80598F;--tcs:#F3EEF7;--r:18px}
+:root[data-theme=dark],:root[data-theme=light]{color-scheme:light}
+html{background:#fff;scroll-behavior:smooth;scroll-padding-top:76px}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:#fff;color:var(--ink);font:16.5px/1.6 Heebo,Rubik,Arial,sans-serif;overflow-x:clip}
+body[data-track=a]{--tc:#17807A;--tcs:#E2F3F1}
+body[data-track=b]{--tc:#C2513A;--tcs:#FBEAE4}
+body[data-track=c]{--tc:#2D5BB9;--tcs:#E6EDFA}
+h1,h2,h3,h4{font-family:Rubik,Heebo,Arial,sans-serif;margin:0;line-height:1.12;text-wrap:balance;color:var(--egg)}
+h1{font-size:clamp(34px,5vw,52px);font-weight:700;letter-spacing:-.01em}
+h2{font-size:clamp(26px,3.3vw,36px);font-weight:700;display:flex;align-items:center;gap:12px}
+h3{font-size:20px;font-weight:600}
+h4{font-size:17px;font-weight:600;margin:18px 0 8px}
+p{margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+img{max-width:100%}
+.wrap{max-width:1240px;margin:0 auto}
+.band{padding-block:clamp(32px,4.5vw,64px);padding-inline:max(5vw,16px)}
+.num{width:40px;height:40px;flex:none;border-radius:50%;background:var(--plum);color:#fff;display:grid;place-items:center;font-size:20px}
+.sub{color:var(--mut);margin-top:8px;max-width:62ch}
+.top{display:flex;align-items:center;justify-content:space-between;gap:16px;padding:12px max(5vw,16px);background:#fff}
+.logo{height:clamp(66px,8.5vw,104px);width:auto;display:block}
+.sess{font:600 15px Rubik,sans-serif;color:var(--plum);background:var(--lil);border:1px solid var(--lil2);padding:8px 16px;border-radius:999px;text-align:center}
+.nav{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.95);backdrop-filter:blur(8px);border-block:1px solid var(--line);padding-inline:max(5vw,16px)}
+.nav .wrap{display:flex;align-items:center;gap:4px;padding-block:6px;overflow-x:auto;scrollbar-width:none}
+.st{display:flex;align-items:center;gap:8px;border:0;background:none;padding:6px 12px 6px 14px;border-radius:999px;white-space:nowrap;color:var(--mut);font-weight:500;min-height:44px}
+.st b{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font:600 14px Rubik,sans-serif;background:#fff}
+.st.on{color:var(--egg);background:var(--lil)}
+.st.on b{background:var(--plum);border-color:var(--plum);color:#fff}
+.st.done b{border-color:var(--plum);color:var(--plum)}
+.tp{margin-inline-start:auto;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 14px;border-radius:999px;background:var(--tcs);color:var(--tc);font-weight:600;white-space:nowrap}
+.tp button{border:0;background:#fff;color:var(--tc);border-radius:999px;padding:4px 12px;min-height:32px;font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:center}
+.lead{font-size:clamp(17px,1.7vw,19px);color:var(--mut);max-width:56ch;margin-top:14px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:20px;font-size:15px;color:var(--mut)}
+.legend span{display:flex;align-items:center;gap:8px}
+.legend i{width:10px;height:10px;border-radius:50%}
+.rings{width:100%;max-width:250px;justify-self:end;display:block}
+.pick{margin-top:clamp(28px,4vw,44px)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin-top:20px}
+.card{position:relative;text-align:start;background:#fff;border:2px solid var(--line);border-radius:22px;padding:0 0 18px;display:flex;flex-direction:column;overflow:hidden;transition:border-color .2s,box-shadow .2s}
+.card:hover{border-color:var(--c)}
+.card .art{display:block;background:var(--cs);height:156px}
+.card .art svg{width:100%;height:100%;display:block}
+.card .tx{display:grid;gap:8px;padding:16px 20px 0}
+.card .k{font:600 14px Rubik,sans-serif;color:var(--c)}
+.card h3{font-size:23px}
+.card .d{color:var(--mut);font-size:15.5px}
+.ex{display:flex;flex-wrap:wrap;gap:6px;margin-top:2px}
+.ex span{font-size:13.5px;background:var(--lil);border-radius:999px;padding:3px 10px}
+.card .go{margin:16px 20px 0;display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;border-radius:12px;background:var(--cs);color:var(--c);font-weight:600}
+.card[aria-pressed=true]{border-color:var(--c);box-shadow:0 0 0 4px var(--cs)}
+.card[aria-pressed=true] .go{background:var(--c);color:#fff}
+.soft{background:var(--lil)}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:24px}
+.ready{flex:0 1 280px;display:grid;gap:6px;font-weight:500}
+.ready .row{display:flex;justify-content:space-between;gap:8px}
+.bar{height:10px;border-radius:99px;background:var(--lil2);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--tc);border-radius:99px;transition:width .4s}
+.map{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px}
+.col{position:relative;background:#fff;border-radius:var(--r);border:1px solid var(--line);padding:20px}
+.col:not(:last-child)::after{content:"←";position:absolute;top:26px;left:-30px;font:700 24px Rubik,sans-serif;color:var(--tc)}
+.ch{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+.ich{width:42px;height:42px;border-radius:12px;background:var(--tcs);color:var(--tc);display:grid;place-items:center;flex:none}
+.ch p{font-size:14.5px;color:var(--mut)}
+.need{display:flex;gap:12px;align-items:flex-start;padding:11px 2px;border-top:1px solid var(--lil2);cursor:pointer}
+.need b{display:block;font-weight:600}
+.need span{display:block;color:var(--mut);font-size:14.5px}
+input[type=checkbox]{appearance:none;width:24px;height:24px;border:2px solid var(--line);border-radius:7px;flex:none;margin:2px 0 0;display:grid;place-items:center;background:#fff;cursor:pointer}
+input[type=checkbox]:checked{background:var(--tc);border-color:var(--tc)}
+input[type=checkbox]:checked::after{content:"";width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg) translate(-1px,-1px)}
+.ing{border-top:1px solid var(--lil2)}
+.ing summary{list-style:none;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 2px;cursor:pointer;font-weight:600;min-height:44px}
+.ing summary::-webkit-details-marker{display:none}
+.ing summary::after{content:"+";color:var(--tc);font-size:22px;line-height:1}
+.ing[open] summary::after{content:"−"}
+.ing p{background:var(--tcs);border-radius:10px;padding:10px 12px;margin:0 0 10px;font-size:15px}
+.ing p strong{color:var(--tc)}
+.note{display:flex;gap:12px;padding:12px;border-radius:12px;background:var(--lil);margin-top:10px}
+.note .ic{color:var(--plum);flex:none;margin-top:2px}
+.note.warn{background:#FFF3E2}
+.note.warn .ic{color:#B45309}
+.note b{display:block}
+.note span{display:block;font-size:14.5px;color:var(--mut)}
+.datap{margin-top:30px;background:#fff;border-radius:var(--r);border:1px solid var(--line);padding:clamp(18px,3vw,28px)}
+.datap .sub{margin-top:6px}
+.dopts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:18px}
+.dopt{position:relative;text-align:start;border:2px solid var(--line);background:#fff;border-radius:14px;padding:14px;display:grid;gap:4px;align-content:start}
+.dopt b{font:600 17px Rubik,sans-serif;color:var(--egg)}
+.dopt span{font-size:14.5px;color:var(--mut)}
+.dopt em{font-style:normal;justify-self:start;font-size:13px;font-weight:600;color:var(--tc);background:var(--tcs);border-radius:999px;padding:1px 10px;margin-top:4px}
+.dopt[aria-pressed=true]{border-color:var(--plum);background:var(--lil)}
+.dres{margin-top:16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:14px}
+.dres .box{border-radius:14px;padding:14px 16px;background:var(--lil)}
+.dres .box.w{background:#FFF3E2}
+.dres .box b{display:block;margin-bottom:4px}
+.kit{margin-top:16px;border:1.5px solid var(--line);border-radius:14px;padding:4px 16px}
+.kit summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center;color:var(--egg)}
+.kit pre{direction:ltr;text-align:left;background:#211427;color:#EFE6F5;border-radius:12px;padding:14px;overflow-x:auto;font:13.5px/1.5 ui-monospace,Menlo,Consolas,monospace;margin:10px 0}
+.dark{background:var(--egg);color:#F4ECF8}
+.dark h2{color:#fff}
+.dark .sub{color:#D8C8E3}
+.dark .num{background:#fff;color:var(--egg)}
+.route{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:44px}
+.route::before{content:"";position:absolute;top:46px;right:12.5%;left:12.5%;border-top:3px dashed rgba(255,255,255,.35)}
+.token{position:absolute;top:-20px;width:14px;height:14px;margin-right:-7px;border-radius:50%;background:#F2C14E;box-shadow:0 0 0 5px rgba(242,193,78,.28);transition:right .55s cubic-bezier(.5,0,.2,1);z-index:2;pointer-events:none}
+.stn{position:relative;background:none;border:0;color:inherit;display:grid;justify-items:center;gap:6px;text-align:center;padding:0 4px 4px}
+.ring{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;background:var(--egg);border:3px solid rgba(255,255,255,.45);box-shadow:0 0 0 8px var(--egg),0 0 0 10px rgba(255,255,255,.16);transition:background .25s,border-color .25s;margin-bottom:8px}
+.stn b{font:600 18px Rubik,sans-serif}
+.stn span{font-size:14.5px;color:#D8C8E3}
+.stn[aria-pressed=true] .ring{background:var(--plum);border-color:#fff;box-shadow:0 0 0 8px var(--egg),0 0 0 11px #B99CCB}
+.detail{margin-top:34px;background:#fff;color:var(--ink);border-radius:var(--r);padding:clamp(18px,3vw,30px);display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:28px}
+.dsub{color:var(--mut);margin-top:6px}
+.steps{list-style:none;padding:0;margin:16px 0 0;counter-reset:s;display:grid;gap:12px}
+.steps li{counter-increment:s;display:grid;grid-template-columns:30px minmax(0,1fr);gap:12px;align-items:start}
+.steps li::before{content:counter(s);width:30px;height:30px;border-radius:50%;background:var(--lil);color:var(--plum);font:600 15px Rubik,sans-serif;display:grid;place-items:center}
+.tip{background:#FFF7E6;border-radius:14px;padding:14px 16px}
+.tip b{color:#8A5300}
+.bank{display:grid;gap:8px}
+.bk{display:flex;align-items:center;gap:10px;border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.bk div{flex:1}
+.bk b{display:block;font-size:15px}
+.bk span{display:block;font-size:14px;color:var(--mut)}
+.cp{flex:none;border:1.5px solid var(--plum);background:#fff;color:var(--plum);border-radius:10px;padding:6px 12px;min-height:40px;font-weight:600;font-size:14px}
+.way{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:8px}
+.way b{display:block}
+.way span{font-size:14.5px;color:var(--mut)}
+.modes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:22px 0 26px;max-width:780px}
+.mode{display:flex;gap:14px;align-items:center;text-align:start;border:2px solid var(--line);background:#fff;border-radius:16px;padding:14px 16px}
+.mode .ich{background:var(--lil);color:var(--plum)}
+.mode b{display:block;font:600 18px Rubik,sans-serif;color:var(--egg)}
+.mode span{display:block;font-size:14.5px;color:var(--mut)}
+.mode[aria-pressed=true]{border-color:var(--plum);background:var(--lil)}
+.mode[aria-pressed=true] .ich{background:var(--plum);color:#fff}
+.gen{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+fieldset{border:1px solid var(--line);border-radius:var(--r);padding:16px 20px 20px;margin:0 0 16px;background:#fff}
+legend{font:600 18px Rubik,sans-serif;color:var(--egg);padding:0 8px;display:flex;align-items:center;gap:8px}
+legend i{font-style:normal;width:26px;height:26px;border-radius:50%;background:var(--tc);color:#fff;display:inline-grid;place-items:center;font-size:14px}
+.fld{margin-top:14px}
+.lb{display:block;font-weight:600;margin-bottom:6px}
+.req{color:var(--tc);margin-inline-start:3px}
+.hint{font-size:14px;color:var(--mut);margin:-2px 0 8px}
+input[type=text],textarea{width:100%;font:16px/1.55 Heebo,Arial,sans-serif;color:var(--ink);background:#fff;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px}
+textarea{min-height:92px;resize:vertical}
+input[type=text]:focus,textarea:focus{outline:none;border-color:var(--tc);box-shadow:0 0 0 3px var(--tcs)}
+input[type=url]{direction:ltr}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;min-height:44px;font-size:15px;text-align:start}
+.chip[aria-pressed=true]{background:var(--tc);border-color:var(--tc);color:#fff}
+.chip:hover{border-color:var(--tc)}
+button:focus-visible,a:focus-visible,summary:focus-visible,input[type=checkbox]:focus-visible{outline:3px solid var(--plum);outline-offset:2px}
+.rg{display:flex;align-items:center;gap:14px}
+.rg input{flex:1;accent-color:var(--tc);height:28px}
+.rg output{font:600 20px Rubik,sans-serif;color:var(--tc);min-width:2.2em;text-align:center}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px;cursor:pointer;font-weight:500}
+.ck input{margin:0}
+.pv{position:sticky;top:72px;background:var(--egg);color:#F4ECF8;border-radius:var(--r);padding:20px;display:grid;gap:14px}
+.pv h3{color:#fff}
+.mrow{display:flex;justify-content:space-between;gap:8px;font-weight:500}
+.pv .bar{background:rgba(255,255,255,.16)}
+.pv .bar i{background:#D2BBE2}
+.miss{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.miss button{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.3);color:#fff;border-radius:999px;padding:3px 12px;min-height:34px;font-size:14px}
+.out{background:#fff;color:var(--ink);border-radius:12px;padding:14px 16px;max-height:min(52vh,520px);min-height:220px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.6 Heebo,Arial,sans-serif;margin:0}
+.acts{display:flex;flex-wrap:wrap;gap:10px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:46px;padding:10px 18px;border-radius:12px;border:0;font-weight:600;font-size:16px;text-decoration:none;white-space:nowrap}
+.btn.pri{background:var(--tc);color:#fff}
+.btn.gem{background:var(--egg);color:#fff}
+.btn.sec{background:var(--lil);color:var(--egg)}
+.pv .btn{flex:1}
+.pv .btn.pri{background:#fff;color:var(--egg)}
+.pv .btn.gem{background:#D2BBE2;color:var(--egg)}
+.lnk{border:0;background:none;color:#E6D8EF;text-decoration:underline;text-underline-offset:3px;padding:6px 4px;min-height:40px;font-size:15px}
+.remind{display:flex;flex-wrap:wrap;gap:10px;align-items:center;background:rgba(255,255,255,.09);border-radius:12px;padding:10px 12px;font-size:14.5px}
+.remind.l{background:#FFF7E6;color:var(--ink)}
+.gbar{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid #DDD;border-radius:999px;padding:4px 6px;color:#444;font-size:13.5px;white-space:nowrap;direction:rtl}
+.gbar .gp{width:24px;height:24px;border-radius:50%;border:1px solid #CCC;display:grid;place-items:center}
+.gbar .gt{padding:2px 6px}
+.gbar .gc{display:inline-flex;align-items:center;gap:4px;background:#EADFF2;color:var(--egg);border-radius:999px;padding:2px 10px;font-weight:600;box-shadow:0 0 0 3px #CDB4DE}
+.wr{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;align-items:start}
+.wr textarea{min-height:440px}
+.wr .acts{margin-top:12px}
+.chk{background:var(--lil);border-radius:var(--r);padding:20px;position:sticky;top:72px;display:grid;gap:10px}
+.chk ul{list-style:none;margin:0;padding:0}
+.chk li{display:flex;gap:10px;align-items:center;padding:6px 0;color:var(--mut)}
+.chk li .dot{width:24px;height:24px;border-radius:50%;border:2px solid var(--line);flex:none;display:grid;place-items:center;background:#fff;color:#fff}
+.chk li.ok{color:var(--ink);font-weight:500}
+.chk li.ok .dot{background:var(--tc);border-color:var(--tc)}
+.empty{border:2px dashed var(--line);border-radius:var(--r);padding:clamp(22px,4vw,36px);text-align:center;display:grid;gap:14px;justify-items:center;background:#fff}
+.empty .acts{justify-content:center}
+.empty .btn{background:var(--c);color:#fff}
+.modal{position:fixed;inset:0;z-index:50;display:none;place-items:center;padding:16px;background:rgba(30,16,38,.55)}
+.modal.on{display:grid}
+.mbox{background:#fff;border-radius:22px;max-width:520px;width:100%;padding:24px;display:grid;gap:12px;max-height:calc(100% - 32px);overflow:auto}
+.okline{display:flex;align-items:center;gap:8px;color:#17807A;font-weight:600}
+.toast{position:fixed;bottom:20px;left:50%;transform:translate(-50%,90px);background:var(--egg);color:#fff;padding:12px 20px;border-radius:12px;opacity:0;transition:transform .3s,opacity .3s;z-index:60;max-width:calc(100% - 32px);text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+.foot{border-top:1px solid var(--line);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;font-size:14.5px;color:var(--mut)}
+.foot img{height:56px;width:auto}
+.foot a{color:var(--plum)}
+.foot .src{display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px}
+.foot button{border:1.5px solid var(--line);background:#fff;border-radius:10px;padding:6px 14px;min-height:40px;color:var(--mut)}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.token,.bar i{transition:none}}
+@media(max-width:900px){
+.cards{grid-template-columns:minmax(0,1fr)}
+.card{display:grid;grid-template-columns:200px minmax(0,1fr);padding:0}
+.card .art{height:100%;min-height:170px;grid-row:span 2}
+.card .tx{padding:16px 18px 0}
+.card .go{margin:12px 18px 16px;justify-self:start;padding:0 18px}
+.map{grid-template-columns:minmax(0,1fr);gap:18px}
+.col::after{display:none}
+.dopts{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gen,.wr,.detail,.dres{grid-template-columns:minmax(0,1fr)}
+.pv,.chk{position:static}
+}
+@media(max-width:760px){
+.hero{grid-template-columns:minmax(0,1fr)}
+.rings{display:none}
+.route{grid-template-columns:minmax(0,1fr);gap:4px}
+.route::before{top:46px;bottom:46px;right:46px;left:auto;border-top:0;border-right:3px dashed rgba(255,255,255,.35)}
+.token{display:none}
+.stn{grid-template-columns:92px minmax(0,1fr);justify-items:start;text-align:start;align-items:center;gap:2px 22px;padding:8px 0}
+.stn .ring{grid-row:span 2;margin:0}
+.stn b{align-self:end}
+.stn span{align-self:start}
+.st:not(.on) span{display:none}
+}
+@media(max-width:600px){
+.top{flex-direction:column;align-items:flex-start}
+.card{display:flex}
+.card .art{height:130px;min-height:0}
+.card .go{justify-self:stretch}
+.dopts,.modes{grid-template-columns:minmax(0,1fr)}
+.tp span{display:none}
+.pv .btn{flex:1 1 100%}
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <img class="logo" src="data:image/png;base64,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" alt="Yeela Agai, טכנופדגוגיה ובינה מלאכותית בחינוך">
+  <span class="sess">מפגש שני ב-Vibe Coding: יוצרים אפליקציות</span>
+</header>
+
+<nav class="nav" aria-label="שלבי המפגש">
+  <div class="wrap" id="nav">
+    <button class="st" data-go="start"><b>1</b><span>נקודת מוצא</span></button>
+    <button class="st" data-go="map"><b>2</b><span>תרשים עבודה</span></button>
+    <button class="st" data-go="route"><b>3</b><span>הדרך</span></button>
+    <button class="st" data-go="build"><b>4</b><span>בואו נתחיל</span></button>
+    <span id="tpill"></span>
+  </div>
+</nav>
+
+<main>
+<section class="band" id="start">
+  <div class="wrap">
+    <div class="hero">
+      <div>
+        <h1>בונים אפליקציה משלנו</h1>
+        <p class="lead">היום כל אחד ואחת יוצאים עם אפליקציה עובדת לכיתה. בוחרים נקודת מוצא, מכינים את מה שצריך, כותבים פרומפט, ובונים ב-Gemini Canvas.</p>
+        <div class="legend" aria-hidden="true">
+          <span><i style="background:#17807A"></i>מהחומר שלי</span>
+          <span><i style="background:#C2513A"></i>מאפס, עם הבינה</span>
+          <span><i style="background:#2D5BB9"></i>ניהול כיתה</span>
+        </div>
+      </div>
+      <svg class="rings" viewBox="0 0 300 300" aria-hidden="true">
+        <g fill="none" stroke="#80598F" stroke-linecap="round">
+          <circle cx="150" cy="150" r="140" stroke-width="2" stroke-dasharray="420 70 260 130" opacity=".3"/>
+          <circle cx="150" cy="150" r="112" stroke-width="2.5" stroke-dasharray="300 60 240 104" opacity=".5"/>
+          <circle cx="150" cy="150" r="84" stroke-width="3" stroke-dasharray="230 50 160 88" opacity=".7"/>
+          <circle cx="150" cy="150" r="56" stroke-width="3" stroke-dasharray="170 40 142" opacity=".9"/>
+        </g>
+        <circle cx="150" cy="150" r="30" fill="#80598F"/>
+        <path d="M141 141l-9 9 9 9M159 141l9 9-9 9M153 137l-6 26" fill="none" stroke="#fff" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <circle cx="249" cy="51" r="9" fill="#17807A"/>
+        <circle cx="38" cy="182" r="9" fill="#C2513A"/>
+        <circle cx="196" cy="271" r="9" fill="#2D5BB9"/>
+      </svg>
+    </div>
+
+    <div class="pick">
+      <h2><span class="num">1</span>מאיפה אתם מתחילים?</h2>
+      <p class="sub">בחרו את נקודת המוצא שמתאימה לאפליקציה שאתם רוצים לבנות. כל השלבים בהמשך יותאמו לבחירה.</p>
+      <div class="cards" id="cards"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band soft" id="map">
+  <div class="wrap" id="mapBody"></div>
+</section>
+
+<section class="band dark" id="route">
+  <div class="wrap">
+    <h2><span class="num">3</span>הדרך: מ-Gemini ועד Google Sites</h2>
+    <p class="sub">ארבע תחנות. לחצו על כל תחנה כדי לראות מה עושים בה.</p>
+    <div class="route" id="routeBar"></div>
+    <div class="detail" id="detail"></div>
+  </div>
+</section>
+
+<section class="band" id="build">
+  <div class="wrap">
+    <h2><span class="num">4</span>בואו נתחיל</h2>
+    <p class="sub">מה תעדיפו? לכתוב את הפרומפט בעצמכם עם רשימת בדיקה, או למלא רובריקות ולתת למחולל לכתוב אותו.</p>
+    <div id="buildBody"></div>
+  </div>
+</section>
+</main>
+
+<footer class="band foot">
+  <div class="wrap" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;width:100%">
+    <div>
+      <p>שמות הכפתורים ב-Gemini נכונים לדצמבר 2026 ועשויים להשתנות. מקורות:</p>
+      <div class="src">
+        <a href="https://support.google.com/gemini/answer/16047321" target="_blank" rel="noopener">עזרה: Canvas ב-Gemini</a>
+        <a href="https://support.google.com/gemini/answer/16419134" target="_blank" rel="noopener">אבטחה ונתונים ב-Canvas</a>
+        <a href="https://workspaceupdates.googleblog.com/2026/10/publish-interactive-apps-from-gemini-app-to-Google-Sites.html" target="_blank" rel="noopener">ייצוא ל-Google Sites</a>
+      </div>
+    </div>
+    <button id="reset" type="button">ניקוי כל הבחירות</button>
+  </div>
+</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="mbox">
+    <h3 id="mt">רגע לפני Gemini</h3>
+    <p class="okline" id="mok"></p>
+    <ol class="steps" id="msteps"></ol>
+    <div class="acts">
+      <a class="btn gem" href="https://gemini.google.com/app" target="_blank" rel="noopener" id="mgo"></a>
+      <button class="btn sec" type="button" data-act="closem">חזרה לעמוד</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script type="text/plain" id="gsCode">function doPost(e) {
+  var lock = LockService.getScriptLock();
+  lock.waitLock(10000);
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheets()[0];
+    var data = JSON.parse(e.postData.contents);
+    data['זמן קבלה'] = new Date();
+    var last = sheet.getLastColumn();
+    var headers = last ? sheet.getRange(1, 1, 1, last).getValues()[0] : [];
+    Object.keys(data).forEach(function (k) {
+      if (headers.indexOf(k) === -1) {
+        headers.push(k);
+        sheet.getRange(1, headers.length).setValue(k);
+      }
+    });
+    sheet.appendRow(headers.map(function (h) {
+      var v = data[h];
+      if (v === undefined || v === null) return '';
+      return (typeof v === 'object' && !(v instanceof Date)) ? JSON.stringify(v) : v;
+    }));
+    return ContentService.createTextOutput('ok');
+  } finally {
+    lock.releaseLock();
+  }
+}</script>
+
+<script>
+{
+const $=(s,r=document)=>r.querySelector(s);
+const $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KEY='yeela-vibe-s2';
+let S={track:null,checks:{a:[],b:[],c:[]},station:0,mode:'gen',f:{a:{},b:{},c:{}},free:{a:'',b:'',c:''},copied:false};
+try{const v=JSON.parse(localStorage.getItem(KEY)||'null');if(v&&typeof v==='object'){S=Object.assign(S,v);}}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+
+const ICON={
+box:'<path d="M3 7l9-4 9 4-9 4-9-4z"/><path d="M3 7v10l9 4 9-4V7"/><path d="M12 11v10"/>',
+lines:'<rect x="4" y="3" width="16" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+alert:'<path d="M12 3l9.5 17h-19z"/><path d="M12 10v4.5M12 17.5v.3"/>',
+cloud:'<path d="M7 18a4 4 0 0 1-.6-8 6 6 0 0 1 11.5 1.5A3.5 3.5 0 0 1 17.5 18z"/>',
+sheet:'<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/>',
+shield:'<path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z"/>',
+target:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="1"/>',
+users:'<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5c2 .6 3.2 2.4 3.6 5.5"/>',
+spark:'<path d="M12 2.5c.7 5.2 3.1 7.6 8.5 8.5-5.4.9-7.8 3.3-8.5 8.5-.7-5.2-3.1-7.6-8.5-8.5 5.4-.9 7.8-3.3 8.5-8.5z"/>',
+code:'<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 9h18"/><path d="M10 12.5l-2.5 2.5 2.5 2.5M14 12.5l2.5 2.5-2.5 2.5"/>',
+test:'<circle cx="11" cy="11" r="7"/><path d="M20.5 20.5l-4.5-4.5"/><path d="M8 11l2 2 4-4"/>',
+globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"/>',
+pen:'<path d="M4 20l4-1 11-11-3-3L5 16z"/><path d="M14 6l3 3"/>',
+wand:'<path d="M4 20L15 9"/><path d="M14 4v3M17 7h3M18.5 3.5l-2 2M12.5 7.5l3 3"/>',
+copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3"/>',
+ext:'<path d="M14 4h6v6M20 4l-9 9"/><path d="M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/>',
+ok:'<path d="M5 12.5l4.5 4.5L19 7.5"/>'
+};
+const ic=(n,sz=22,sw=2)=>`<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n]}</svg>`;
+const GBAR=`<span class="gbar" aria-hidden="true"><span class="gp">+</span><span class="gt">כלים</span><span class="gc">${ic('ok',14,3)}Canvas</span></span>`;
+
+const ART={
+a:`<svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle cx="120" cy="78" r="62" fill="#fff" opacity=".55"/><g transform="translate(136 26)"><path d="M0 7a7 7 0 0 1 7-7h38l18 18v76a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7z" fill="#fff" stroke="var(--c)" stroke-width="2.5"/><path d="M45 0v11a7 7 0 0 0 7 7h11" fill="none" stroke="var(--c)" stroke-width="2.5"/><rect x="10" y="28" width="40" height="6" rx="3" fill="var(--c)"/><rect x="10" y="42" width="34" height="4" rx="2" fill="var(--c)" opacity=".35"/><rect x="10" y="52" width="40" height="4" rx="2" fill="var(--c)" opacity=".35"/><rect x="10" y="62" width="28" height="4" rx="2" fill="var(--c)" opacity=".35"/><rect x="10" y="76" width="40" height="4" rx="2" fill="var(--c)" opacity=".35"/><rect x="10" y="86" width="22" height="4" rx="2" fill="var(--c)" opacity=".35"/></g><path d="M130 92c-12 22-26 26-38 18" fill="none" stroke="var(--c)" stroke-width="2.5" stroke-dasharray="4 6" stroke-linecap="round"/><path d="M99 104l-8 6 10 2" fill="none" stroke="var(--c)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><g transform="translate(36 18)"><rect width="58" height="112" rx="11" fill="var(--c)"/><rect x="5" y="11" width="48" height="92" rx="6" fill="#fff"/><rect x="11" y="19" width="30" height="6" rx="3" fill="var(--c)" opacity=".55"/><rect x="11" y="33" width="36" height="14" rx="5" fill="var(--cs)" stroke="var(--c)" stroke-opacity=".3"/><rect x="11" y="51" width="36" height="14" rx="5" fill="var(--c)"/><path d="M18 58l3 3 6-6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/><rect x="11" y="69" width="36" height="14" rx="5" fill="var(--cs)" stroke="var(--c)" stroke-opacity=".3"/><rect x="11" y="90" width="36" height="5" rx="2.5" fill="var(--cs)"/><rect x="11" y="90" width="22" height="5" rx="2.5" fill="var(--c)"/></g></svg>`,
+b:`<svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle cx="120" cy="80" r="62" fill="#fff" opacity=".55"/><rect x="62" y="98" width="116" height="8" rx="4" fill="var(--c)" opacity=".25"/><rect x="66" y="62" width="38" height="36" rx="8" fill="var(--c)"/><rect x="108" y="62" width="38" height="36" rx="8" fill="var(--c)" opacity=".6"/><rect x="87" y="22" width="38" height="36" rx="8" fill="none" stroke="var(--c)" stroke-width="2.5" stroke-dasharray="5 5"/><rect x="150" y="70" width="28" height="28" rx="7" fill="var(--c)" opacity=".35"/><path d="M78 80h14M120 74v14M113 81h14" stroke="#fff" stroke-width="3" stroke-linecap="round"/><path d="M176 18c1 9 5 13 14 14-9 1-13 5-14 14-1-9-5-13-14-14 9-1 13-5 14-14z" fill="var(--c)"/><path d="M200 50c.6 5 2.6 7 7.5 7.5-4.9.6-6.9 2.6-7.5 7.5-.6-4.9-2.6-6.9-7.5-7.5 4.9-.5 6.9-2.5 7.5-7.5z" fill="var(--c)" opacity=".6"/><path d="M162 40c-12 2-24 0-32 -4" fill="none" stroke="var(--c)" stroke-width="2.5" stroke-dasharray="3 6" stroke-linecap="round"/><circle cx="46" cy="44" r="6" fill="var(--c)" opacity=".5"/><circle cx="34" cy="70" r="4" fill="var(--c)" opacity=".35"/><path d="M46 44L34 70M46 44l20 18" stroke="var(--c)" stroke-opacity=".35" stroke-width="2"/></svg>`,
+c:`<svg viewBox="0 0 240 150" preserveAspectRatio="xMidYMid meet" aria-hidden="true"><circle cx="120" cy="78" r="62" fill="#fff" opacity=".55"/><rect x="44" y="24" width="152" height="104" rx="12" fill="#fff" stroke="var(--c)" stroke-width="2.5"/><rect x="44" y="24" width="152" height="20" rx="12" fill="var(--c)"/><rect x="44" y="34" width="152" height="10" fill="var(--c)"/><g><circle cx="178" cy="62" r="9" fill="var(--cs)" stroke="var(--c)" stroke-width="2"/><rect x="98" y="58" width="66" height="8" rx="4" fill="var(--c)"/><circle cx="178" cy="88" r="9" fill="var(--cs)" stroke="var(--c)" stroke-width="2"/><rect x="122" y="84" width="42" height="8" rx="4" fill="var(--c)" opacity=".7"/><circle cx="178" cy="114" r="9" fill="var(--cs)" stroke="var(--c)" stroke-width="2"/><rect x="110" y="110" width="54" height="8" rx="4" fill="var(--c)" opacity=".5"/></g><path d="M82 62l2.6 5.3 5.8.8-4.2 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.2-4.1 5.8-.8z" fill="#F2C14E"/><path d="M82 88l2 4 4.4.6-3.2 3.1.8 4.4-4-2.1-4 2.1.8-4.4-3.2-3.1 4.4-.6z" fill="#F2C14E" opacity=".8"/><circle cx="40" cy="32" r="18" fill="var(--c)"/><path d="M40 22l3 6 6.6 1-4.8 4.6 1.1 6.6L40 37l-5.9 3.2 1.1-6.6-4.8-4.6 6.6-1z" fill="#fff"/></svg>`
+};
+
+const TR={
+a:{k:'מסלול א',name:'מהחומר שלי',full:'אפליקציה לימודית מחומר קיים',c:'#17807A',cs:'#E2F3F1',
+desc:'יש לכם דף עבודה, מצגת, סיכום או פרק מהספר? הופכים אותו לחוויה אינטראקטיבית שנאמנה לחומר שלכם.',
+ex:['חידון מתוך פרק בספר','כרטיסיות לחזרה למבחן','משחק התאמה ממצגת'],
+sub:'החומר שלכם הוא הבסיס. התפקיד של הבינה: להפוך אותו לפעילות, בלי להמציא.',
+needs:[['קובץ החומר','PDF, מצגת, דף עבודה או צילום ברור. קטע ממוקד של 2 עד 6 עמודים עובד טוב יותר מספר שלם.'],['שכבת גיל ורמה','כדי שהשפה, האורך ורמת הקושי יתאימו לכיתה.'],['מטרת למידה אחת','משפט אחד: מה התלמידים ידעו או יעשו בסוף הפעילות?'],['סוג פעילות','חידון, התאמה, כרטיסיות, השלמה או תרחיש. אפשר לשלב שניים.'],['מפתח תשובות','יש תשובות נכונות? צרפו אותן, וכך המשוב יהיה מדויק.'],['החלטה על נתונים','לשמור התקדמות? לאסוף תשובות? בוחרים למטה.']],
+ing:[['תפקיד לבינה','אתה מפתח אפליקציות חינוכיות ומעצב חוויית משתמש מנוסה.'],['קהל יעד','תלמידי כיתה ו׳, כיתה הטרוגנית.'],['הפניה לחומר','השתמש רק במידע מהקובץ המצורף, בלי עובדות חיצוניות.'],['מבנה ומסכים','מסך פתיחה, 10 שאלות עם סרגל התקדמות, מסך סיכום.'],['אינטראקציה ומשוב','בתשובה שגויה הצג רמז, ואחרי ניסיון שני הסבר קצר.'],['עיצוב','צבעוני ומשחקי, כפתורים גדולים, אנימציה עדינה בהצלחה.'],['עברית ונגישות','כל הממשק בעברית, מימין לשמאל, בגופן גדול וברור.'],['נתונים','שלח שם וציון לגיליון Google שלי.']],
+notes:[['cloud','שמירה בענן','חידון קצר לא חייב שמירה. רוצים שתלמיד ימשיך מאיפה שעצר? בקשו שמירה פרטית בענן.'],['sheet','איסוף תשובות','רוצים לראות מי ענה מה? חברו גיליון Google. לא אוספים ציונים בלוח משותף שכולם רואים.'],['target','נאמנות לחומר','כתבו במפורש "רק מהחומר". קובץ סרוק ומטושטש? Gemini עלול לנחש, ועדיף להדביק טקסט.'],['shield','קישור ציבורי','קישור שיתוף פתוח לכל מי שמקבל אותו. חשבו לפני ששמים בו עמודים שלמים מספר לימוד.']],
+rec:'sheet',chk:{t:'הפניה לחומר',re:/(קובץ|חומר|מצורף|מצגת|pdf|דף עבודה|סיכום)/i},chk6:{t:'אינטראקציה ומשוב',re:/(משוב|נכונ|שגוי|רמז|ניקוד|חידון|גריר)/},
+scaffold:`אתה מפתח אפליקציות חינוכיות ומעצב חוויית משתמש מנוסה.
+בנה ב-Canvas אפליקציה אינטראקטיבית על בסיס החומר שצירפתי.
+
+## מטרה
+מה התלמידים ידעו או יעשו בסוף?
+
+## קהל יעד
+איזו כיתה? מה הרמה?
+
+## תוכן
+השתמש רק במידע מהקובץ המצורף. אל תוסיף עובדות חיצוניות.
+
+## מבנה ומסכים
+אילו מסכים יהיו באפליקציה?
+
+## אינטראקציה ומשוב
+מה קורה בתשובה נכונה? ומה בתשובה שגויה?
+
+## עיצוב
+איזו אווירה ואילו צבעים?
+
+## נתונים
+לשמור התקדמות? לאסוף תשובות לגיליון?
+
+## דרישות
+כל הממשק בעברית, מימין לשמאל, קובץ HTML אחד, מותאם לטלפון.`},
+b:{k:'מסלול ב',name:'מאפס, עם הבינה',full:'אפליקציה לימודית בלי חומר קיים',c:'#C2513A',cs:'#FBEAE4',
+desc:'אין חומר מוכן? הבינה מחוללת ובונה את הידע. אתם קובעים נושא, גיל, מושגים ומטרה, ובודקים את התוצאה.',
+ex:['סימולציה של מחזור המים','חדר בריחה בשברים','ציר זמן אינטראקטיבי'],
+sub:'הבינה כותבת את התוכן, אתם העורכים. המושגים שאתם קובעים הם ההגה.',
+needs:[['נושא ומושגי מפתח','4 עד 8 מושגים שחייבים להופיע. זו השליטה שלכם בתוכן.'],['שכבת גיל וידע קודם','מה התלמידים כבר יודעים? מכאן מתחילים.'],['מטרת למידה','משפט אחד: מה ישתנה אצל התלמידים בסוף?'],['סוג החוויה','סימולציה, חדר בריחה, שיעור בשלבים, ציר זמן.'],['רמת עומק','היכרות ראשונה, העמקה או חזרה לקראת מבחן.'],['זמן לבדיקת עובדות','אתם העורכים. שריינו עשר דקות לבדוק את התוכן לפני שמשתפים.']],
+ing:[['תפקיד לבינה','אתה מומחה תוכן בהוראת מדעים ומפתח אפליקציות חינוכיות.'],['נושא ומושגים','הנושא: מחזור המים. מושגים: אידוי, התעבות, משקעים, חלחול.'],['קהל וידע קודם','כיתה ד׳, מכירים את מצבי הצבירה של המים.'],['מטרה','התלמידים יסבירו כל שלב במחזור ויזהו אותו בתמונה.'],['מבנה','פתיחה מסקרנת, ארבעה שלבי למידה עם בדיקת הבנה, משימת סיכום.'],['דיוק','השתמש רק בעובדות מבוססות. אם אינך בטוח, השמט.'],['עיצוב ועברית','עיצוב בהשראת הנושא, עברית מימין לשמאל.'],['נתונים','שמור את ההתקדמות של כל תלמיד בענן.']],
+notes:[['alert','הבינה ממציאה בביטחון','היא כותבת בטון בטוח גם כשהיא טועה. בדקו כל עובדה, מספר ותאריך.'],['target','שיטת שני שלבים','במקום אפליקציה ישר: קודם מבקשים את התוכן כטקסט, מתקנים, ורק אז בונים. קל יותר לתקן טקסט מאשר קוד.'],['cloud','שמירה בענן','שיעור בשלבים? בקשו שמירה פרטית, כדי שהתלמיד ימשיך בבית מאותה נקודה.'],['sheet','איסוף תשובות','משימת סיכום או רפלקציה? שלחו אותן לגיליון Google שלכם.']],
+rec:'personal',chk:{t:'נושא ומושגים',re:/(נושא|מושג)/},chk6:{t:'אינטראקציה ומשוב',re:/(משוב|נכונ|שגוי|רמז|ניקוד|חידון|משימ)/},
+scaffold:`אתה מומחה תוכן ומפתח אפליקציות חינוכיות מנוסה.
+בנה ב-Canvas אפליקציה לימודית אינטראקטיבית.
+
+## נושא ומושגים
+מה הנושא? אילו מושגים חייבים להופיע?
+
+## קהל יעד
+איזו כיתה? מה התלמידים כבר יודעים?
+
+## מטרה
+מה התלמידים ידעו או יעשו בסוף?
+
+## סוג החוויה ומבנה
+סימולציה, חדר בריחה או שיעור בשלבים? אילו מסכים יהיו?
+
+## משוב
+מה קורה בתשובה נכונה? ומה בתשובה שגויה?
+
+## דיוק
+השתמש רק בעובדות מבוססות. אם אינך בטוח בעובדה, השמט אותה.
+
+## עיצוב
+איזו אווירה ואילו צבעים?
+
+## נתונים
+לשמור התקדמות? לאסוף תשובות?
+
+## דרישות
+כל הממשק בעברית, מימין לשמאל, קובץ HTML אחד, מותאם לטלפון.`},
+c:{k:'מסלול ג',name:'ניהול כיתה',full:'כלי למעקב, חיזוק וארגון',c:'#2D5BB9',cs:'#E6EDFA',
+desc:'כלי עבודה שלכם: לוח נקודות וחיזוק חיובי, מעקב משימות והגשות, נוכחות או חלוקה לקבוצות.',
+ex:['לוח חיזוק חיובי כיתתי','מעקב הגשות','מחולל קבוצות והגרלות'],
+sub:'כלי שאתם משתמשים בו כל יום. לכן שמירה קבועה ופרטיות הם לא תוספת, הם הבסיס.',
+needs:[['מטרת הכלי','מה רוצים לשפר? השתתפות, הגשות, אווירה, ניהול זמן?'],['קטגוריות למעקב','רשימה קצרה של התנהגויות או משימות. פחות זה יותר.'],['שיטת תגמול','נקודות, כוכבים, תגים, או מעקב בלי ניקוד.'],['מי משתמש ואיפה','רק אתם במחשב, מוקרן בכיתה, או גם התלמידים?'],['רשימת תלמידים','שמות פרטיים או כינויים בלבד. עדיף להקליד בתוך האפליקציה ולא בפרומפט.'],['אילו דוחות','גרף לכל תלמיד, סיכום שבועי, ייצוא לטבלה.']],
+ing:[['תפקיד לבינה','אתה מפתח כלים לניהול כיתה ומבין בחיזוק חיובי.'],['מטרה','לחזק השתתפות ועזרה הדדית בכיתה ח׳.'],['נתונים','תלמידים, קטגוריות, נקודות עם תאריך.'],['פעולות','הוספה, עריכה, מחיקה וביטול הפעולה האחרונה.'],['תצוגות','לוח כיתתי גדול למקרן ומסך ניהול למורה.'],['שמירה וגיבוי','שמירה קבועה בענן וכפתור גיבוי.'],['פרטיות','בתצוגה הכיתתית רק נקודות חיוביות, בלי הערות.'],['עיצוב ועברית','רגוע וברור, עברית מימין לשמאל, קריא מרחוק.']],
+notes:[['cloud','שמירה קבועה היא חובה','כלי מעקב בלי שמירה נמחק ברענון הראשון. בקשו שמירה פרטית בענן וכפתור גיבוי.'],['shield','פרטיות תלמידים','בלי שמות משפחה, ת״ז או מידע רגיש. כינויים עדיפים.'],['users','מה רואים על הלוח','הלוח המוקרן מציג רק חיזוקים. הערות ונתונים אישיים נשארים במסך המורה.'],['sheet','דיווח של תלמידים','אם תלמידים מדווחים בעצמם, הנתונים זורמים לגיליון שלכם ולא ללוח שכולם רואים.']],
+rec:'personal',chk:{t:'קטגוריות ותגמול',re:/(קטגורי|נקוד|כוכב|התנהגו|משימ|תגים)/},chk6:{t:'פעולות ותצוגות',re:/(הוספ|עריכ|מחיק|לוח|תצוג|כרטיס)/},
+scaffold:`אתה מפתח כלים דיגיטליים לניהול כיתה ומעצב חוויית משתמש.
+בנה ב-Canvas כלי לניהול כיתה.
+
+## מטרה
+מה הכלי אמור לשפר בכיתה?
+
+## משתמשים
+מי משתמש בכלי, ואיפה הוא מוצג?
+
+## קטגוריות ותגמול
+אחרי אילו התנהגויות או משימות עוקבים? נקודות, כוכבים או תגים?
+
+## תצוגות ופעולות
+אילו מסכים יהיו? מה אפשר להוסיף, לערוך ולמחוק?
+
+## פרטיות
+אל תכניס שמות תלמידים לקוד. בנה מסך שבו אפשר להוסיף תלמידים מתוך האפליקציה.
+
+## עיצוב
+איזו אווירה? צריך להיות קריא מרחוק?
+
+## נתונים
+איך שומרים? צריך גיבוי?
+
+## דרישות
+כל הממשק בעברית, מימין לשמאל, קובץ HTML אחד, מותאם לטלפון.`}
+};
+const WARNK=['alert','shield'];
+
+const DATA={
+none:{t:'בלי שמירה',s:'חידון או משחק קצר',how:'כל כניסה מתחילה מחדש. הכי פשוט, ואין שאלות של פרטיות.',warn:'',p:'אין צורך לשמור נתונים. בסיום הצג מסך סיכום וכפתור "מתחילים מחדש".'},
+personal:{t:'כל אחד שומר לעצמו',s:'ממשיכים מאיפה שעצרו, או כלי אישי למורה',how:'כשמבקשים שמירה קבועה, Gemini יוצר לאפליקציה מסד נתונים בענן (Firestore). כשהנתונים לא משותפים, כל משתמש רואה ועורך רק את שלו.',warn:'אחרי ייצוא ל-Google Sites בדקו שהשמירה עדיין עובדת: מזינים נתון, מרעננים ובודקים.',p:'שמור את הנתונים בענן באופן פרטי לכל משתמש (כל משתמש רואה ועורך רק את הנתונים שלו), כך שאפשר להמשיך מאותה נקודה גם אחרי רענון או ממכשיר אחר.'},
+shared:{t:'לוח משותף לכיתה',s:'קיר רעיונות, הצבעה, ענן מילים',how:'הנתונים משותפים בין כל המשתמשים, וכולם רואים את התוצאות מתעדכנות.',warn:'לפי Google, באפליקציה שמשתפת נתונים כל מי שיש לו את הקישור יכול לצפות בכל הנתונים ולערוך אותם. רק תוכן אנונימי ולא רגיש.',p:'הנתונים ישותפו בין כל המשתמשים ויתעדכנו לכולם בזמן אמת. אל תבקש שם מלא, כינוי בלבד.'},
+sheet:{t:'התשובות מגיעות אליי',s:'לראות מי ענה מה, ציונים ורפלקציות',how:'האפליקציה שולחת כל הגשה לגיליון Google פרטי שלכם, דרך קוד קצר ב-Apps Script. התלמידים לא רואים את התשובות של אחרים.',warn:'דורש הכנה של כחמש דקות (הערכה למטה). שלחו תשובת ניסיון ובדקו שהיא הגיעה לגיליון.',p:''}
+};
+
+const GRADES=['א׳-ב׳','ג׳-ד׳','ה׳-ו׳','ז׳-ח׳','ט׳-י׳','י״א-י״ב','מבוגרים'];
+const GROUPS=[['base','הבסיס'],['content','התוכן'],['exp','החוויה והמשוב'],['look','עיצוב ונגישות'],['data','נתונים ושמירה'],['more','עוד משהו']];
+const ALL=['a','b','c'],AB=['a','b'];
+const FIELDS=[
+{id:'appName',g:'base',type:'text',tr:ALL,label:'שם האפליקציה',hint:'לא חובה. השאירו ריק ו-Gemini יציע שם.',ph:'למשל: מסע אל תא החי'},
+{id:'subject',g:'base',type:'text',tr:ALL,label:'מקצוע או תחום',ph:'למשל: מדעים, היסטוריה, אנגלית'},
+{id:'grade',g:'base',type:'one',tr:ALL,label:'שכבת גיל',opts:GRADES},
+{id:'goal',g:'base',type:'area',tr:ALL,label:t=>t==='c'?'מה הכלי אמור לשפר?':'מטרת הלמידה',hint:t=>t==='c'?'למשל: השתתפות, הגשות בזמן, אווירה כיתתית.':'מה התלמידים ידעו או יעשו בסוף הפעילות?',ph:t=>t==='c'?'לחזק השתתפות ועזרה הדדית בכיתה':'התלמידים יזהו את חלקי התא ואת התפקיד של כל חלק'},
+{id:'mat',g:'content',type:'chips',tr:['a'],label:'סוג החומר',opts:['PDF','מצגת','דף עבודה','סיכום','פרק מספר לימוד','צילום או תמונה']},
+{id:'attach',g:'content',type:'one',tr:['a'],re:1,label:'איך החומר יגיע ל-Gemini?',opts:[['upload','אעלה קובץ לשיחה'],['paste','אדביק את הטקסט כאן']]},
+{id:'paste',g:'content',type:'area',tr:['a'],when:f=>f.attach==='paste',label:'הדביקו כאן את החומר',hint:'הטקסט יצורף לסוף הפרומפט.',ph:'הדביקו את הטקסט מהדף, מהסיכום או מהמצגת'},
+{id:'acts',g:'content',type:'chips',tr:['a'],label:'סוגי פעילות',opts:['חידון אמריקאי','נכון או לא נכון','התאמה בגרירה','השלמת משפטים','כרטיסיות לחזרה','משחק זיכרון','סידור לפי סדר','תרחיש מסתעף','שאלות פתוחות עם משוב']},
+{id:'count',g:'content',type:'range',tr:['a'],label:'מספר שאלות או פריטים',min:5,max:30},
+{id:'strict',g:'content',type:'check',tr:['a'],label:'להיצמד לחומר בלבד, בלי מידע חיצוני'},
+{id:'levels',g:'content',type:'check',tr:['a'],label:'שלוש רמות קושי לבחירת התלמיד'},
+{id:'topic',g:'content',type:'text',tr:['b'],label:'הנושא',ph:'למשל: מחזור המים בטבע'},
+{id:'concepts',g:'content',type:'area',tr:['b'],label:'מושגי מפתח שחייבים להופיע',hint:'זו השליטה שלכם בתוכן. מפרידים בפסיק.',ph:'אידוי, התעבות, משקעים, חלחול'},
+{id:'prior',g:'content',type:'text',tr:['b'],label:'ידע קודם של התלמידים',ph:'למשל: מכירים את מצבי הצבירה'},
+{id:'exp',g:'content',type:'chips',tr:['b'],label:'סוג החוויה',opts:['שיעור אינטראקטיבי בשלבים','סימולציה או מעבדה וירטואלית','חדר בריחה','משחק חקר עם משימות','ציר זמן אינטראקטיבי','מפת מושגים','חידון מסתגל']},
+{id:'depth',g:'content',type:'one',tr:['b'],label:'רמת עומק',opts:[['intro','היכרות ראשונה'],['deep','העמקה'],['review','חזרה לקראת מבחן']]},
+{id:'twostep',g:'content',type:'one',tr:['b'],label:'איך בונים?',opts:[['yes','קודם תוכן לאישור שלי, אחר כך אפליקציה (מומלץ)'],['no','בונים ישר']]},
+{id:'facts',g:'content',type:'check',tr:['b'],label:'מסך "למורה" עם העובדות המרכזיות לבדיקה'},
+{id:'tool',g:'content',type:'chips',tr:['c'],label:'סוג הכלי',opts:['לוח נקודות וחיזוק חיובי','מעקב התנהגויות','מעקב משימות והגשות','נוכחות','מחולל קבוצות והגרלה','טיימר וניהול זמן שיעור','מטרות אישיות']},
+{id:'cats',g:'content',type:'area',tr:['c'],label:'קטגוריות למעקב או לחיזוק',hint:'אחת בכל שורה. פחות זה יותר.',ph:'השתתפות פעילה\nעזרה לחבר\nהכנת שיעורי בית'},
+{id:'points',g:'content',type:'one',tr:['c'],label:'שיטת תגמול',opts:[['points','נקודות'],['stars','כוכבים'],['badges','תגים והישגים'],['none','מעקב בלי ניקוד']]},
+{id:'display',g:'content',type:'one',tr:['c'],label:'מי משתמש ואיפה?',opts:[['me','רק אני, במחשב שלי'],['projector','מוקרן לכיתה'],['students','גם תלמידים מעדכנים']]},
+{id:'studs',g:'content',type:'one',tr:['c'],re:1,label:'רשימת התלמידים',opts:[['inapp','אקליד בתוך האפליקציה (מומלץ)'],['paste','אדביק רשימה עכשיו']]},
+{id:'studList',g:'content',type:'area',tr:['c'],when:f=>f.studs==='paste',label:'שמות פרטיים או כינויים, אחד בשורה',hint:'בלי שמות משפחה, ת״ז או מידע רגיש.',ph:'נועה\nאיתי\nמאיה'},
+{id:'reports',g:'content',type:'chips',tr:['c'],label:'מה עוד צריך?',opts:['גרף התקדמות לכל תלמיד','סיכום שבועי','ייצוא לטבלה','ביטול פעולה אחרונה','מצב מסך מלא למקרן']},
+{id:'fb',g:'exp',type:'one',tr:AB,label:'משוב לתלמיד',opts:[['now','מיידי, עם הסבר קצר'],['hint','רמז קודם, הסבר אחרי ניסיון שני'],['end','רק בסוף, במסך סיכום']]},
+{id:'game',g:'exp',type:'chips',tr:AB,label:'משחוק',opts:['ניקוד','תגים','טיימר','התקדמות בשלבים','אנימציית הצלחה','דמות מלווה']},
+{id:'style',g:'look',type:'one',tr:ALL,label:'אווירה',opts:['צבעוני ומשחקי','נקי ומקצועי','רגוע ונעים','בהשראת הנושא','כהה ועתידני']},
+{id:'colors',g:'look',type:'text',tr:ALL,label:'צבעים מועדפים',ph:'למשל: כחול וירוק של בית הספר'},
+{id:'access',g:'look',type:'chips',tr:ALL,label:'נגישות',opts:['גופן גדול וברור','הקראה בקול','ניגודיות גבוהה','מותאם לטלפון','הוראות קצרות ופשוטות']},
+{id:'data',g:'data',type:'one',tr:ALL,re:1,label:'מה קורה לנתונים?',hint:'אותה בחירה כמו בתרשים העבודה למעלה.',opts:()=>Object.keys(DATA).map(k=>[k,DATA[k].t])},
+{id:'collect',g:'data',type:'chips',tr:ALL,when:f=>f.data==='sheet'||f.data==='shared',label:'מה לאסוף?',opts:t=>t==='c'?['שם התלמיד','קטגוריה','נקודות','תאריך ושעה','הערה']:['שם התלמיד','כיתה','ציון','תשובה לכל שאלה','זמן ביצוע','רפלקציה בסוף']},
+{id:'url',g:'data',type:'text',tr:ALL,ltr:1,when:f=>f.data==='sheet',label:'כתובת ה-Web App של הגיליון',hint:'לא חובה עכשיו. אפשר להשאיר ריק ולהדביק אחר כך בקוד.',ph:'https://script.google.com/macros/s/.../exec'},
+{id:'backup',g:'data',type:'check',tr:ALL,when:f=>f.data==='personal'||f.data==='shared',label:'כפתור גיבוי ושחזור של הנתונים'},
+{id:'extra',g:'more',type:'area',tr:ALL,label:'עוד משהו שחשוב לכם',ph:'למשל: דמות של ינשוף שמלווה את התלמידים לאורך המסע'}
+];
+const DEF={
+a:{count:10,strict:true,attach:'upload',fb:'now',mat:[],acts:[],game:[],access:[],collect:['שם התלמיד','ציון']},
+b:{depth:'intro',twostep:'yes',facts:true,fb:'now',exp:[],game:[],access:[],collect:['שם התלמיד','רפלקציה בסוף']},
+c:{points:'points',display:'me',studs:'inapp',tool:[],reports:[],access:[],collect:['שם התלמיד','קטגוריה','נקודות']}
+};
+const REQ={
+a:[['grade','שכבת גיל'],['goal','מטרה'],['mat','סוג החומר'],['acts','סוג פעילות'],['data','נתונים']],
+b:[['grade','שכבת גיל'],['goal','מטרה'],['topic','נושא'],['concepts','מושגים'],['exp','סוג חוויה'],['data','נתונים']],
+c:[['grade','שכבת גיל'],['goal','מטרה'],['tool','סוג הכלי'],['cats','קטגוריות'],['data','נתונים']]
+};
+const DEMO={
+a:{appName:'מסע אל תא החי',subject:'מדעים',grade:'ז׳-ח׳',goal:'התלמידים יזהו את חלקי התא ואת התפקיד של כל חלק',mat:['מצגת'],attach:'upload',acts:['התאמה בגרירה','חידון אמריקאי'],count:12,strict:true,levels:true,fb:'hint',game:['ניקוד','התקדמות בשלבים'],style:'בהשראת הנושא',access:['גופן גדול וברור','מותאם לטלפון'],data:'sheet',collect:['שם התלמיד','ציון','זמן ביצוע']},
+b:{appName:'',subject:'מדע וטכנולוגיה',grade:'ג׳-ד׳',goal:'התלמידים יסבירו כל שלב במחזור המים ויזהו אותו בתמונה',topic:'מחזור המים בטבע',concepts:'אידוי, התעבות, משקעים, חלחול, נגר עילי',prior:'מכירים את מצבי הצבירה של המים',exp:['סימולציה או מעבדה וירטואלית'],depth:'intro',twostep:'yes',facts:true,fb:'now',game:['תגים','אנימציית הצלחה'],style:'צבעוני ומשחקי',access:['הקראה בקול','הוראות קצרות ופשוטות'],data:'personal'},
+c:{appName:'כוכבי הכיתה',subject:'חינוך',grade:'ה׳-ו׳',goal:'לחזק השתתפות ועזרה הדדית בכיתה',tool:['לוח נקודות וחיזוק חיובי','מחולל קבוצות והגרלה'],cats:'השתתפות פעילה\nעזרה לחבר\nהכנת שיעורי בית\nעבודת צוות',points:'stars',display:'projector',studs:'inapp',reports:['גרף התקדמות לכל תלמיד','ביטול פעולה אחרונה','מצב מסך מלא למקרן'],style:'רגוע ונעים',access:['גופן גדול וברור'],data:'personal',backup:true}
+};
+
+const ST=[
+{t:'Gemini',s:'פותחים שיחה חדשה',i:'spark',steps:['נכנסים ל-gemini.google.com ומתחברים עם חשבון Google.','פותחים שיחה חדשה לכל אפליקציה. שיחה נקייה, פחות בלבול.','בתפריט המודלים בוחרים את המודל המתקדם ביותר שזמין לכם.','מסלול "מהחומר שלי": מצרפים את הקובץ עם כפתור + לפני השליחה.'],tip:'חשבון בית ספרי או פרטי? בחשבון בית ספרי מנהל המערכת עשוי לחסום חלק מהאפשרויות. כדאי לבדוק לפני המפגש עם התלמידים.'},
+{t:'Canvas',s:'מפעילים ושולחים',i:'code',steps:['בשורת הכתיבה לוחצים על "כלים" ובוחרים Canvas. כשהוא פעיל, Canvas מופיע מסומן בשורה.','מדביקים את הפרומפט (Ctrl+V) ושולחים.','בצד נפתח חלון Canvas עם תצוגה מקדימה של האפליקציה. בלחיצה על "קוד" (Code) רואים את הקוד.','השינויים נשמרים אוטומטית. ממשיכים לבקש שינויים באותה שיחה.'],tip:'בלי Canvas, Gemini כותב קוד כטקסט ולא רואים אפליקציה עובדת. זו הטעות הנפוצה ביותר בסדנה.'},
+{t:'בדיקה ושיפור',s:'בודקים כמו תלמיד',i:'test',steps:['משחקים כמו תלמיד: עונים נכון, עונים לא נכון, לוחצים על הכל.','בודקים את התוכן מול החומר או מול תכנית הלימודים. אתם העורכים.','בודקים בתצוגת טלפון ובמסך גדול.','מרעננים: האם הנתונים נשמרו כמו שביקשנו?','מבקשים שינוי אחד בכל פעם, ובודקים אחריו.','משהו נשבר? פותחים את המסוף (Show console) ומעתיקים את השגיאה ל-Gemini, או מסמנים חלק ומבקשים לשנות רק אותו.'],tip:'שינוי אחד בכל פעם. בקשה עם חמישה שינויים יחד היא הדרך המהירה לשבור משהו שעבד.'},
+{t:'ייצוא ל-Google Sites',s:'מפרסמים ומשתפים',i:'globe',steps:['בחלון ה-Canvas לוחצים ייצוא (Export) ובוחרים Google Sites.','נפתחת טיוטת אתר פרטית, והאפליקציה כבר בתוכה ופעילה.','מוסיפים כותרת והוראות קצרות לתלמידים.','לוחצים פרסום (Publish), בוחרים מי יכול לצפות, ומשתפים את הקישור.','פותחים את האתר בחלון גלישה בסתר ובודקים כמו תלמיד, כולל שמירה ואיסוף תשובות.'],tip:'הייצוא הישיר ל-Google Sites נוסף באוקטובר 2026. לא רואים אותו? השתמשו בדרך הידנית שבצד.'}
+];
+const BANK=[
+['גופנים וכפתורים','הגדל את הגופנים והכפתורים והתאם את האפליקציה לשימוש נוח בטלפון.'],
+['מסך פתיחה','הוסף מסך פתיחה עם שם האפליקציה, הוראות קצרות וכפתור "מתחילים".'],
+['משוב מסביר','לכל תשובה הוסף משוב: חיזוק קצר בתשובה נכונה, והסבר קצר בתשובה שגויה.'],
+['מסך סיכום','הוסף מסך סיכום עם ציון, מה הלך טוב ועל מה כדאי לחזור.'],
+['תיקון שגיאה','האפליקציה לא עובדת כמו שצריך: ... (תארו מה קרה). מצא את הבעיה ותקן אותה בלי לשנות את שאר האפליקציה.'],
+['שינוי נקודתי','שנה רק את ... (החלק שרוצים לשנות) ואל תשנה שום דבר אחר באפליקציה.'],
+['בדיקת דיוק','עבור על כל התוכן באפליקציה ובדוק דיוק עובדתי. הצג לי רשימה של כל מה ששינית.'],
+['הקראה בקול','הוסף כפתור הקראה בקול לכל שאלה, בעברית, באמצעות Web Speech API.'],
+['ממשיכים מאותה נקודה','שמור את ההתקדמות כך שאחרי רענון ממשיכים מאותה נקודה, והוסף כפתור "התחל מחדש".']
+];
+
+const F=()=>{const t=S.track;S.f[t]=Object.assign({},DEF[t],S.f[t]);return S.f[t]};
+const has=v=>Array.isArray(v)?v.length>0:(typeof v==='string'?v.trim()!=='':v!=null&&v!==false);
+const val=(x,t)=>typeof x==='function'?x(t):x;
+const lst=a=>a.join(', ');
+
+let tt;
+const toast=m=>{const el=$('#toast');el.textContent=m;el.classList.add('on');clearTimeout(tt);tt=setTimeout(()=>el.classList.remove('on'),2600)};
+const copy=(text,msg)=>{
+  const fb=()=>{try{const ta=document.createElement('textarea');ta.value=text;ta.style.position='fixed';ta.style.opacity='0';document.body.appendChild(ta);ta.select();const ok=document.execCommand('copy');ta.remove();toast(ok?msg:'לא הצלחתי להעתיק. סמנו את הטקסט והעתיקו ידנית (Ctrl+C).')}catch(e){toast('לא הצלחתי להעתיק. סמנו את הטקסט והעתיקו ידנית (Ctrl+C).')}};
+  try{if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(text).then(()=>toast(msg),fb)}else fb()}catch(e){fb()}
+};
+
+const sheetP=f=>{
+  const keys=f.collect&&f.collect.length?f.collect:['שם התלמיד','ציון'];
+  const url=(f.url||'').trim();
+  const L=['שלח את הנתונים לגיליון Google שלי דרך Google Apps Script:',
+  `- הגדר בראש הקוד קבוע: const SCRIPT_URL = "${url}";${url?'':' השאר אותו ריק, עם הערה בעברית: "הדביקו כאן את כתובת ה-Web App".'}`,
+  `- בכל הגשה שלח בקשת fetch מסוג POST אל SCRIPT_URL, עם mode: "no-cors", כותרת "Content-Type": "text/plain;charset=utf-8", ו-body שהוא JSON.stringify של אובייקט שהמפתחות שלו בעברית: ${lst(keys)}.`];
+  if(keys.includes('שם התלמיד'))L.push('- בתחילת השימוש בקש מהמשתמש להקליד שם פרטי או כינוי.');
+  L.push('- אחרי השליחה הצג אישור ברור שהנתונים נשלחו. אם SCRIPT_URL ריק, הצג הודעה שהאיסוף עוד לא הוגדר.','- אל תשתמש במסד הנתונים המובנה של Canvas לאיסוף הזה.');
+  return L.join('\n');
+};
+
+const build=()=>{
+  const t=S.track,f=F(),L=[];
+  const sec=(h,arr)=>{const a=arr.filter(Boolean);if(a.length)L.push('',`## ${h}`,...a)};
+  const g=f.grade?(f.grade==='מבוגרים'?'מבוגרים (צוות או סטודנטים)':`תלמידי כיתות ${f.grade}`):'';
+  const role={a:'אתה מפתח אפליקציות חינוכיות ומעצב חוויית משתמש מנוסה, שהופך חומרי לימוד קיימים לפעילויות אינטראקטיביות.',b:`אתה מומחה תוכן${f.subject?` בתחום ${f.subject}`:''} ומפתח אפליקציות חינוכיות מנוסה.`,c:'אתה מפתח כלים דיגיטליים לניהול כיתה ומעצב חוויית משתמש, עם הבנה בחיזוק חיובי ובאקלים כיתתי.'}[t];
+  L.push(role,`בנה ב-Canvas ${t==='c'?'כלי אינטראקטיבי לניהול כיתה':'אפליקציה לימודית אינטראקטיבית'}${f.appName&&f.appName.trim()?` בשם "${f.appName.trim()}"`:', ותן לה שם קליט'}.`);
+  if(t==='b'&&f.twostep==='yes')sec('סדר העבודה',['שלב 1: לפני כתיבת קוד, הצג לי כטקסט רגיל את כל התוכן: ההסברים, השאלות, התשובות והמשוב. עצור וחכה לאישור שלי.','שלב 2: אחרי שאאשר או אתקן, בנה את האפליקציה לפי כל ההנחיות כאן.']);
+  sec('מטרה',[f.goal&&f.goal.trim()]);
+  if(t==='c'){
+    const disp={me:'המורה בלבד, במחשב האישי.',projector:'המורה מפעיל את הכלי, והלוח מוקרן לכל הכיתה.',students:'המורה וגם התלמידים, שמעדכנים בעצמם מהטלפון או מהמחשב.'}[f.display];
+    sec('משתמשים',[g&&`הכיתה: ${g}${f.subject?`, תחום: ${f.subject}`:''}.`,disp&&`מי משתמש: ${disp}`]);
+  }else sec('קהל יעד',[g&&`${g}${f.subject?`, מקצוע: ${f.subject}`:''}.`]);
+  if(t==='a'){
+    const src=has(f.mat)?lst(f.mat):'החומר';
+    sec('תוכן',[`התוכן מבוסס על ${src} ${f.attach==='paste'?'שמופיע בסוף הפרומפט':'שצירפתי לשיחה הזו'}.`,f.strict&&'השתמש אך ורק במידע שמופיע בחומר. אל תוסיף עובדות, דוגמאות או הגדרות שאינן בו. אם משהו בחומר לא ברור, כתוב לי במקום לנחש.']);
+    sec('מבנה וחוויה',[has(f.acts)&&`סוגי פעילות: ${lst(f.acts)}.`,`סך הכל כ-${f.count||10} שאלות או פריטים.`,f.levels&&'חלק את הפעילות לשלוש רמות קושי שהתלמיד בוחר ביניהן: בסיס, ביניים ואתגר.','מבנה: מסך פתיחה עם הוראות קצרות, הפעילות עם סרגל התקדמות, ומסך סיכום.',has(f.game)&&`משחוק: ${lst(f.game)}.`]);
+  }
+  if(t==='b'){
+    const dep={intro:'היכרות ראשונה עם הנושא.',deep:'העמקה, למי שכבר מכיר את הבסיס.',review:'חזרה ותרגול לקראת מבחן.'}[f.depth];
+    sec('תוכן',[f.topic&&`הנושא: ${f.topic.trim()}.`,f.concepts&&`מושגי מפתח שחייבים להופיע ולהיות מוסברים: ${f.concepts.trim()}.`,f.prior&&`ידע קודם של התלמידים: ${f.prior.trim()}.`,dep&&`רמת עומק: ${dep}`,'הקפד על דיוק עובדתי והתאם את השפה לגיל. אם אינך בטוח בעובדה, השמט אותה.',f.facts&&'הוסף מסך נפרד "למורה" עם רשימת העובדות והמושגים המרכזיים שבאפליקציה, כדי שאוכל לבדוק אותם.']);
+    sec('מבנה וחוויה',[has(f.exp)&&`סוג החוויה: ${lst(f.exp)}.`,'מבנה: פתיחה מסקרנת, שלבי למידה קצרים שכל אחד מסתיים בבדיקת הבנה, משימת תרגול, ומסך סיכום של מה שלמדנו.',has(f.game)&&`משחוק: ${lst(f.game)}.`]);
+  }
+  if(t==='c'){
+    const pts={points:'נקודות שנצברות לכל תלמיד בכל קטגוריה.',stars:'כוכבים שנצברים לכל תלמיד.',badges:'תגים והישגים שנפתחים כשמגיעים ליעדים.',none:'בלי ניקוד, רישום ותצוגה בלבד.'}[f.points];
+    const cats=(f.cats||'').split('\n').map(s=>s.trim()).filter(Boolean);
+    const st=f.studs==='paste'&&(f.studList||'').trim()?`רשימת התלמידים (שמות פרטיים בלבד):\n${f.studList.trim()}\nאפשר גם להוסיף ולמחוק תלמידים מתוך האפליקציה.`:'אל תכניס שמות תלמידים לקוד. בנה מסך ניהול שבו אפשר להוסיף, לערוך ולמחוק תלמידים מתוך האפליקציה.';
+    sec('תוכן הכלי',[has(f.tool)&&`סוג הכלי: ${lst(f.tool)}.`,cats.length&&`קטגוריות למעקב: ${lst(cats)}.`,pts&&`שיטת תגמול: ${pts}`,st]);
+    sec('תצוגות ופעולות',['תצוגות: לוח כיתתי ראשי שמציג את כל התלמידים בבירור, כרטיס אישי לכל תלמיד עם ההיסטוריה שלו, ומסך ניהול להגדרות.','פעולות: עדכון מהיר בלחיצה אחת, והוספה, עריכה ומחיקה של תלמידים וקטגוריות.',has(f.reports)&&`צריך גם: ${lst(f.reports)}.`,f.display!=='me'&&'בתצוגה שהכיתה רואה הצג רק חיזוקים חיוביים, בלי הערות או נתונים אישיים. אלה נשארים במסך המורה.']);
+  }
+  if(t!=='c'){
+    const fb={now:'משוב מיידי לכל תשובה: בתשובה נכונה חיזוק קצר, בתשובה שגויה הסבר קצר מה התשובה הנכונה ולמה.',hint:'בתשובה שגויה הצג קודם רמז ואפשר ניסיון נוסף. אחרי ניסיון שני הצג הסבר מלא.',end:'בלי משוב במהלך הפעילות. בסוף הצג מסך סיכום עם ציון, התשובות הנכונות והסבר לכל טעות.'}[f.fb];
+    sec('משוב',[fb]);
+  }
+  const acc=(f.access||[]).slice();
+  sec('עיצוב ונגישות',[f.style&&`אווירה: ${f.style}.`,f.colors&&f.colors.trim()&&`צבעים: ${f.colors.trim()}.`,acc.length&&`נגישות: ${lst(acc)}.`,acc.includes('הקראה בקול')&&'להקראה השתמש ב-Web Speech API בעברית (he-IL).','כפתורים גדולים ונוחים ללחיצה, וניגודיות טובה בין טקסט לרקע.']);
+  if(f.data){
+    const d=f.data==='sheet'?sheetP(f):DATA[f.data].p;
+    sec('נתונים ושמירה',[d,f.data==='shared'&&has(f.collect)&&`הנתונים שנאספים: ${lst(f.collect)}.`,f.backup&&(f.data==='personal'||f.data==='shared')&&'הוסף כפתור "גיבוי" שמעתיק את כל הנתונים כטקסט (JSON) ללוח, וכפתור "שחזור" שמקבל טקסט כזה ומחזיר את הנתונים.']);
+  }
+  sec('דרישות טכניות',['- כל הממשק בעברית, בכיוון מימין לשמאל (dir="rtl").','- קובץ HTML אחד שכולל את כל ה-CSS וה-JavaScript.','- עיצוב רספונסיבי שעובד היטב במחשב, בטאבלט ובטלפון.','- בלי חלונות קופצים של הדפדפן (alert, confirm). כל ההודעות מופיעות בתוך הממשק.','- גופן עברי קריא מ-Google Fonts, למשל Rubik או Heebo.']);
+  sec('עוד',[f.extra&&f.extra.trim()]);
+  sec('בסיום',['כשתסיים, כתוב לי בקצרה איך משתמשים באפליקציה, ו-3 הצעות לשיפור שאוכל לבקש בהמשך.']);
+  if(t==='a'&&f.attach==='paste'&&(f.paste||'').trim())L.push('','--- החומר ---',f.paste.trim(),'--- סוף החומר ---');
+  return L.join('\n').trim();
+};
+
+const renderCards=()=>{
+  $('#cards').innerHTML=Object.keys(TR).map(k=>{const t=TR[k];return `<button type="button" class="card" style="--c:${t.c};--cs:${t.cs}" data-act="track" data-v="${k}" aria-pressed="${S.track===k}"><span class="art">${ART[k]}</span><span class="tx"><span class="k">${t.k}</span><h3>${t.name}</h3><span class="d">${t.desc}</span><span class="ex">${t.ex.map(e=>`<span>${e}</span>`).join('')}</span></span><span class="go">${S.track===k?ic('ok',18,2.6)+' נבחר':'בוחרים בזה'}</span></button>`}).join('');
+};
+const emptyHTML=msg=>`<div class="empty"><h3>${msg}</h3><p class="sub" style="margin:0">בחרו נקודת מוצא, והתוכן כאן יותאם לבחירה.</p><div class="acts">${Object.keys(TR).map(k=>`<button class="btn" style="--c:${TR[k].c}" data-act="track" data-v="${k}" data-stay="1">${TR[k].name}</button>`).join('')}</div></div>`;
+
+const renderMap=()=>{
+  const t=S.track,el=$('#mapBody');
+  if(!t){el.innerHTML=`<div class="head"><div><h2><span class="num">2</span>תרשים העבודה שלי</h2></div></div>${emptyHTML('קודם בוחרים נקודת מוצא')}`;return}
+  const T=TR[t],ch=S.checks[t]||[];
+  el.innerHTML=`<div class="head"><div><h2><span class="num">2</span>תרשים העבודה: ${T.name}</h2><p class="sub">${T.sub}</p></div><div class="ready"><div class="row"><span>המוכנות שלי</span><b id="rdy"></b></div><div class="bar"><i id="rbar"></i></div></div></div>
+  <div class="map">
+   <div class="col"><div class="ch"><span class="ich">${ic('box')}</span><div><h3>מה אני מביא/ה</h3><p>סמנו מה כבר יש לכם</p></div></div>${T.needs.map((n,i)=>`<label class="need"><input type="checkbox" data-need="${i}" ${ch.includes(i)?'checked':''}><span><b>${n[0]}</b><span>${n[1]}</span></span></label>`).join('')}</div>
+   <div class="col"><div class="ch"><span class="ich">${ic('lines')}</span><div><h3>מה חייב להיות בפרומפט</h3><p>לחצו לדוגמה</p></div></div>${T.ing.map(n=>`<details class="ing"><summary>${n[0]}</summary><p><strong>לדוגמה: </strong>${n[1]}</p></details>`).join('')}</div>
+   <div class="col"><div class="ch"><span class="ich">${ic('alert')}</span><div><h3>דגשים חשובים</h3><p>לפני שמתחילים</p></div></div>${T.notes.map(n=>`<div class="note${WARNK.includes(n[0])?' warn':''}"><span class="ic">${ic(n[0])}</span><div><b>${n[1]}</b><span>${n[2]}</span></div></div>`).join('')}</div>
+  </div>
+  <div class="datap" id="datap"></div>`;
+  updReady();renderData();
+};
+const updReady=()=>{const t=S.track;if(!t||!$('#rdy'))return;const n=TR[t].needs.length,c=(S.checks[t]||[]).length;$('#rdy').textContent=`${c} מתוך ${n}`;$('#rbar').style.width=(c/n*100)+'%'};
+
+const renderData=()=>{
+  const el=$('#datap');if(!el)return;
+  const t=S.track,f=F(),d=f.data,rec=TR[t].rec;
+  let res='';
+  if(d){const D=DATA[d];res=`<div class="dres"><div class="box"><b>איך זה עובד</b>${D.how}</div>${D.warn?`<div class="box w"><b>שימו לב</b>${D.warn}</div>`:'<div class="box"><b>בפרומפט</b>נכתוב ל-Gemini שאין צורך לשמור נתונים.</div>'}</div>`;
+    if(d==='sheet')res+=`<details class="kit"><summary>ערכת חיבור לגיליון Google: חמישה צעדים וקוד מוכן</summary><ol class="steps"><li><span>פותחים גיליון Google חדש ונותנים לו שם, למשל "תשובות החידון".</span></li><li><span>בתפריט: תוספים (Extensions) ← Apps Script. מוחקים את מה שכתוב ומדביקים את הקוד שלמטה. שומרים.</span></li><li><span>פריסה (Deploy) ← פריסה חדשה ← סוג: אפליקציית אינטרנט (Web app). הפעלה בתור: אני. גישה: כל אחד (Anyone).</span></li><li><span>מאשרים הרשאות ומעתיקים את הכתובת שמסתיימת ב-/exec.</span></li><li><span>מדביקים את הכתובת במחולל (שלב 4), או בקוד של האפליקציה ב-Canvas.</span></li></ol><pre><code id="gsOut"></code></pre><div class="acts" style="margin-bottom:12px"><button class="btn sec" data-act="kit">${ic('copy',18)} העתקת הקוד</button></div><p class="hint">בחשבון בית ספרי ייתכן שהאפשרות "כל אחד" חסומה. אז משתמשים בחשבון אחר או פונים לרכז/ת התקשוב.</p></details>`;
+  }else res=`<p class="hint" style="margin-top:14px">עוד לא בחרתם. ההמלצה למסלול שלכם מסומנת.</p>`;
+  el.innerHTML=`<h3>שמירה בענן ואיסוף תשובות: מה מתאים לי?</h3><p class="sub">ההחלטה הזו משנה את הפרומפט, ולכן מקבלים אותה לפני שכותבים.</p><div class="dopts">${Object.keys(DATA).map(k=>`<button type="button" class="dopt" data-act="data" data-v="${k}" aria-pressed="${d===k}"><b>${DATA[k].t}</b><span>${DATA[k].s}</span>${k===rec?'<em>מומלץ למסלול שלכם</em>':''}</button>`).join('')}</div>${res}`;
+  const g=$('#gsOut');if(g)g.textContent=$('#gsCode').textContent;
+};
+
+const renderRoute=()=>{
+  const i=S.station||0,rb=$('#routeBar');
+  if(!rb.querySelector('.stn'))rb.innerHTML='<span class="token"></span>'+ST.map((s,j)=>`<button type="button" class="stn" data-act="station" data-i="${j}" aria-pressed="false"><span class="ring">${ic(s.i,36,1.8)}</span><b>${s.t}</b><span>${s.s}</span></button>`).join('');
+  rb.querySelector('.token').style.right=`calc(12.5% + ${i*25}%)`;
+  $$('.stn',rb).forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+  const s=ST[i];
+  let side=`<div class="tip"><b>טיפ</b><p>${s.tip}</p></div>`;
+  if(i===1)side+=`<h4>ככה זה נראה בשורת הכתיבה</h4><p>${GBAR}</p><p class="hint" style="margin-top:8px">איור להמחשה. כש-Canvas פעיל, הוא מופיע מסומן ליד שורת הכתיבה.</p>`;
+  if(i===2)side+=`<h4>בנק פרומפטים לשיפור</h4><div class="bank">${BANK.map((b,j)=>`<div class="bk"><div><b>${b[0]}</b><span>${b[1]}</span></div><button type="button" class="cp" data-act="bank" data-i="${j}" aria-label="העתקה: ${b[0]}">העתקה</button></div>`).join('')}</div>`;
+  if(i===3)side+=`<h4>דרכים נוספות</h4><div class="way"><b>קישור שיתוף</b><span>שיתוף (Share) יוצר קישור ציבורי, נוח לשליחה בקבוצת הכיתה. לפי Google, כל מי שיש לו את הקישור יכול לצפות בנתונים המשותפים של האפליקציה ולערוך אותם.</span></div><div class="way"><b>הדרך הידנית</b><span>מעתיקים את הקוד מ-Canvas, ובאתר: הוספה ← הטמעה ← "הטמעת קוד". מדביקים, ומגדילים את המסגרת לכל רוחב העמוד.</span></div>`;
+  if(i===0)side+=`<h4>מה הכנתם לפני שנכנסים?</h4><p>הפרומפט מוכן (שלב 4), ובמסלול "מהחומר שלי" גם הקובץ שמור במחשב.</p>`;
+  $('#detail').innerHTML=`<div><h3>תחנה ${i+1}: ${s.t}</h3><p class="dsub">${s.s}</p><ol class="steps">${s.steps.map(x=>`<li><span>${x}</span></li>`).join('')}</ol></div><div>${side}</div>`;
+};
+
+const fieldHTML=(fd,f,t)=>{
+  const v=f[fd.id],id='f-'+fd.id,label=val(fd.label,t),hint=val(fd.hint,t),ph=val(fd.ph,t)||'';
+  const isReq=REQ[t].some(r=>r[0]===fd.id),rq=isReq?'<span class="req" aria-hidden="true">*</span>':'';
+  const hh=hint?`<p class="hint">${hint}</p>`:'';
+  if(fd.type==='text')return `<div class="fld" data-fld="${fd.id}"><label class="lb" for="${id}">${label}${rq}</label>${hh}<input type="${fd.ltr?'url':'text'}" id="${id}" data-in="${fd.id}" value="${esc(v||'')}" placeholder="${esc(ph)}" autocomplete="off"></div>`;
+  if(fd.type==='area')return `<div class="fld" data-fld="${fd.id}"><label class="lb" for="${id}">${label}${rq}</label>${hh}<textarea id="${id}" data-in="${fd.id}" placeholder="${esc(ph)}">${esc(v||'')}</textarea></div>`;
+  if(fd.type==='range')return `<div class="fld" data-fld="${fd.id}"><label class="lb" for="${id}">${label}</label><div class="rg"><input type="range" id="${id}" data-in="${fd.id}" min="${fd.min}" max="${fd.max}" value="${v||10}"><output id="${id}-o">${v||10}</output></div></div>`;
+  if(fd.type==='check')return `<div class="fld" data-fld="${fd.id}"><label class="ck"><input type="checkbox" id="${id}" data-in="${fd.id}" ${v?'checked':''}><span>${label}</span></label></div>`;
+  const opts=val(fd.opts,t).map(o=>Array.isArray(o)?o:[o,o]);
+  const multi=fd.type==='chips';
+  return `<div class="fld" data-fld="${fd.id}"><span class="lb" id="${id}-l">${label}${rq}</span>${hh}<div class="chips" role="group" aria-labelledby="${id}-l">${opts.map((o,i)=>{const on=multi?(v||[]).includes(o[0]):v===o[0];return `<button type="button" class="chip" id="${id}-${i}" data-act="${multi?'chip':'one'}" data-f="${fd.id}" data-v="${esc(o[0])}" aria-pressed="${on}">${esc(o[1])}</button>`}).join('')}</div></div>`;
+};
+
+const renderForm=()=>{
+  const t=S.track,f=F(),form=$('#form');if(!form)return;
+  let n=0;
+  form.innerHTML=GROUPS.map(([gid,gt])=>{const fs=FIELDS.filter(x=>x.g===gid&&x.tr.includes(t)&&(!x.when||x.when(f)));if(!fs.length)return '';n++;return `<fieldset><legend><i>${n}</i>${gt}</legend>${fs.map(x=>fieldHTML(x,f,t)).join('')}</fieldset>`}).join('');
+};
+
+const updPrompt=()=>{
+  const t=S.track;if(!t)return;
+  if(S.mode==='gen'&&$('#out')){
+    const f=F();$('#out').textContent=build();
+    const miss=REQ[t].filter(r=>!has(f[r[0]]));
+    const pct=Math.round((REQ[t].length-miss.length)/REQ[t].length*100);
+    $('#pct').textContent=pct+'%';$('#pbar').style.width=pct+'%';
+    $('#miss').innerHTML=miss.length?'<span>חסר:</span>'+miss.map(m=>`<button type="button" data-act="miss" data-f="${m[0]}">${m[1]}</button>`).join(''):`<span>${ic('ok',16,2.6)} כל הרובריקות החיוניות מלאות</span>`;
+  }
+  if(S.mode==='write'&&$('#wlist')){
+    const txt=(S.free[t]||'').split('\n').filter(l=>!/^\s*#/.test(l)&&!/\?\s*$/.test(l)).join('\n');
+    const T=TR[t];
+    const C=[{t:'תפקיד לבינה',re:/(אתה |בתור |כמומחה|מומחה ל|מפתח|מעצב)/},{t:'קהל יעד וגיל',re:/(כית[הת]|שכב[הת]|תלמיד|גיל |מבוגרים|סטודנט)/},{t:'מטרה',re:/(מטר[הת]|כדי ש|ידעו|יבינו|יתרגלו|לשפר|לחזק)/},T.chk,{t:'מבנה ומסכים',re:/(מסך|מסכים|שלב|מבנה|לשונית|תפריט)/},T.chk6,{t:'עיצוב',re:/(עיצוב|צבע|גופן|אנימצי|סגנון|אווירה)/},{t:'עברית ומימין לשמאל',re:/(עברית|rtl|ימין לשמאל)/i},{t:'שמירה ונתונים',re:/(שמיר|שמור|ענן|גיליון|sheets|אחסון|נתונים)/i}];
+    const r=C.map(c=>c.re.test(txt));const k=r.filter(Boolean).length;
+    $('#wlist').innerHTML=C.map((c,i)=>`<li class="${r[i]?'ok':''}"><span class="dot">${r[i]?ic('ok',14,3):''}</span>${c.t}</li>`).join('');
+    $('#wpct').textContent=`${k} מתוך ${C.length}`;$('#wbar').style.width=(k/C.length*100)+'%';
+  }
+};
+
+const renderBuild=()=>{
+  const t=S.track,el=$('#buildBody');
+  if(!t){el.innerHTML=emptyHTML('קודם בוחרים נקודת מוצא');return}
+  const modes=`<div class="modes"><button type="button" class="mode" data-act="mode" data-v="write" aria-pressed="${S.mode==='write'}"><span class="ich">${ic('pen')}</span><span><b>אכתוב בעצמי</b><span>עם רשימת בדיקה שמתעדכנת תוך כדי</span></span></button><button type="button" class="mode" data-act="mode" data-v="gen" aria-pressed="${S.mode==='gen'}"><span class="ich">${ic('wand')}</span><span><b>מחולל פרומפט</b><span>ממלאים רובריקות, והפרומפט נכתב לבד</span></span></button></div>`;
+  const remind=cls=>`<div class="remind ${cls}">${GBAR}<span>לא לשכוח להפעיל את מצב Canvas לפני השליחה</span></div>`;
+  if(S.mode==='gen'){
+    el.innerHTML=modes+`<div class="gen"><form id="form" novalidate></form><aside class="pv" aria-label="הפרומפט שנוצר"><h3>הפרומפט שלכם</h3><div class="meter"><div class="mrow"><span>שלמות הפרומפט</span><b id="pct">0%</b></div><div class="bar"><i id="pbar"></i></div></div><div class="miss" id="miss"></div><pre class="out" id="out" tabindex="0"></pre><div class="acts"><button type="button" class="btn pri" data-act="copyp">${ic('copy',18)} העתקת הפרומפט</button><button type="button" class="btn gem" data-act="gemini">${ic('ext',18)} פתיחת Gemini</button></div>${remind('')}<div class="acts"><button type="button" class="lnk" data-act="sample">מילוי דוגמה</button><button type="button" class="lnk" data-act="tofree">העברה לעריכה חופשית</button><button type="button" class="lnk" data-act="clear">ניקוי הרובריקות</button></div></aside></div>`;
+    renderForm();
+  }else{
+    el.innerHTML=modes+`<div class="wr"><div><label class="lb" for="free">הפרומפט שלי</label><p class="hint">אין לכם מאיפה להתחיל? הכניסו שלד מוכן והחליפו כל שאלה בתשובה שלכם.</p><textarea id="free" data-free placeholder="כתבו כאן: מי הבינה, למי האפליקציה, מה המטרה, מה יש בה, איך היא נראית, ומה קורה לנתונים.">${esc(S.free[t]||'')}</textarea><div class="acts"><button type="button" class="btn sec" data-act="scaffold">הכנסת שלד מוכן</button><button type="button" class="btn pri" data-act="copyp">${ic('copy',18)} העתקה</button><button type="button" class="btn gem" data-act="gemini">${ic('ext',18)} פתיחת Gemini</button></div></div><aside class="chk"><h3>רשימת בדיקה חכמה</h3><p class="hint" style="margin:0">מתעדכנת בזמן שאתם כותבים. שורות שמסתיימות בסימן שאלה לא נספרות.</p><div class="mrow"><span>מה כבר יש</span><b id="wpct"></b></div><div class="bar"><i id="wbar"></i></div><ul id="wlist"></ul>${remind('l')}</aside></div>`;
+  }
+  updPrompt();
+};
+
+const renderNav=()=>{
+  const t=S.track;
+  $('#tpill').outerHTML=t?`<span id="tpill" class="tp" style="--tc:${TR[t].c};--tcs:${TR[t].cs}"><span>${TR[t].name}</span><button type="button" data-go="start">החלפה</button></span>`:'<span id="tpill"></span>';
+  const done=[!!t,t&&(S.checks[t]||[]).length>0,false,S.copied];
+  $$('.st').forEach((b,i)=>b.classList.toggle('done',!!done[i]));
+};
+
+const renderAll=()=>{document.body.dataset.track=S.track||'';renderCards();renderMap();renderRoute();renderBuild();renderNav()};
+
+const go=id=>{const el=document.getElementById(id);if(el)el.scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',block:'start'})};
+
+const currentPrompt=()=>S.mode==='gen'?build():(S.free[S.track]||'').trim();
+
+const openModal=()=>{
+  const t=S.track,f=F();
+  $('#mok').innerHTML=`${ic('ok',18,2.6)} הפרומפט הועתק ללוח`;
+  const steps=['פותחים שיחה חדשה ב-Gemini.',`לוחצים על "כלים" ובוחרים Canvas. ${GBAR}`];
+  if(t==='a'&&f.attach!=='paste')steps.push('מצרפים את קובץ החומר עם כפתור +.');
+  steps.push('מדביקים את הפרומפט (Ctrl+V) ושולחים.');
+  if(t==='b'&&S.mode==='gen'&&f.twostep==='yes')steps.push('Gemini יציג קודם את התוכן. בודקים, מתקנים, וכותבים "מאושר, אפשר לבנות".');
+  $('#msteps').innerHTML=steps.map(s=>`<li><span>${s}</span></li>`).join('');
+  $('#mgo').innerHTML=`${ic('ext',18)} פתיחת Gemini`;
+  $('#modal').classList.add('on');setTimeout(()=>$('#mgo').focus(),30);
+};
+const closeModal=()=>$('#modal').classList.remove('on');
+
+document.addEventListener('click',e=>{
+  const g=e.target.closest('[data-go]');if(g){go(g.dataset.go);return}
+  if(e.target.id==='modal'){closeModal();return}
+  if(e.target.closest('#mgo')){setTimeout(closeModal,200);return}
+  if(e.target.id==='reset'){const b=e.target;if(b.dataset.arm){try{localStorage.removeItem(KEY)}catch(x){}S={track:null,checks:{a:[],b:[],c:[]},station:0,mode:'gen',f:{a:{},b:{},c:{}},free:{a:'',b:'',c:''},copied:false};b.textContent='ניקוי כל הבחירות';delete b.dataset.arm;renderAll();go('start');toast('הכל נוקה. מתחילים מחדש.')}else{b.dataset.arm='1';b.textContent='בטוחים? לחצו שוב לניקוי';setTimeout(()=>{if(b.dataset.arm){delete b.dataset.arm;b.textContent='ניקוי כל הבחירות'}},4000)}return}
+  const a=e.target.closest('[data-act]');if(!a)return;
+  const act=a.dataset.act,t=S.track;
+  if(act==='track'){const sec=a.dataset.stay?((a.closest('section')||{}).id||'map'):'map';S.track=a.dataset.v;save();renderAll();setTimeout(()=>go(sec),120);return}
+  if(act==='station'){S.station=+a.dataset.i;save();renderRoute();return}
+  if(act==='mode'){S.mode=a.dataset.v;save();renderBuild();return}
+  if(act==='data'){F().data=a.dataset.v;save();renderData();if(S.mode==='gen'){renderForm();updPrompt()}return}
+  if(act==='chip'||act==='one'){
+    const f=F(),k=a.dataset.f,v=a.dataset.v,fd=FIELDS.find(x=>x.id===k);
+    if(act==='chip'){const arr=(f[k]||[]).slice();const i=arr.indexOf(v);i>-1?arr.splice(i,1):arr.push(v);f[k]=arr;a.setAttribute('aria-pressed',i<0)}
+    else{f[k]=v;$$(`[data-act="one"][data-f="${k}"]`).forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+    save();
+    if(fd&&fd.re){const id=a.id;renderForm();const n=document.getElementById(id);if(n)n.focus();if(k==='data')renderData()}
+    updPrompt();return}
+  if(act==='miss'){const w=$(`[data-fld="${a.dataset.f}"]`);if(w){w.scrollIntoView({behavior:'smooth',block:'center'});const x=w.querySelector('input,textarea,button');if(x)setTimeout(()=>x.focus({preventScroll:true}),350)}return}
+  if(act==='copyp'){const p=currentPrompt();if(!p){toast('הפרומפט עוד ריק. כתבו או מלאו רובריקות.');return}copy(p,'הפרומפט הועתק. עכשיו ל-Gemini.');S.copied=true;save();renderNav();return}
+  if(act==='gemini'){const p=currentPrompt();if(!p){toast('הפרומפט עוד ריק. כתבו או מלאו רובריקות.');return}copy(p,'הפרומפט הועתק');S.copied=true;save();renderNav();openModal();return}
+  if(act==='closem'){closeModal();return}
+  if(act==='bank'){copy(BANK[+a.dataset.i][1],'הועתק. הדביקו בשיחה עם Gemini.');return}
+  if(act==='kit'){copy($('#gsCode').textContent,'הקוד הועתק. הדביקו ב-Apps Script.');return}
+  if(act==='sample'){S.f[t]=JSON.parse(JSON.stringify(DEMO[t]));save();renderForm();renderData();updPrompt();toast('מולאה דוגמה. שנו אותה לפי הכיתה שלכם.');return}
+  if(act==='clear'){S.f[t]={};save();renderForm();renderData();updPrompt();toast('הרובריקות נוקו');return}
+  if(act==='tofree'){const cur=(S.free[t]||'').trim(),nw=build();if(cur&&cur!==nw&&!a.dataset.arm){a.dataset.arm='1';a.textContent='יש טקסט קודם. לחצו שוב להחלפה';setTimeout(()=>{delete a.dataset.arm;a.textContent='העברה לעריכה חופשית'},4000);return}S.free[t]=nw;S.mode='write';save();renderBuild();toast('הפרומפט עבר לעריכה חופשית');return}
+  if(act==='scaffold'){const cur=(S.free[t]||'').trim();S.free[t]=cur?cur+'\n\n'+TR[t].scaffold:TR[t].scaffold;save();const ta=$('#free');ta.value=S.free[t];ta.focus();updPrompt();return}
+});
+
+document.addEventListener('input',e=>{
+  const el=e.target;
+  if(el.matches('[data-need]')){const t=S.track,i=+el.dataset.need,arr=S.checks[t]||[];const j=arr.indexOf(i);if(el.checked&&j<0)arr.push(i);if(!el.checked&&j>-1)arr.splice(j,1);S.checks[t]=arr;save();updReady();renderNav();return}
+  if(el.matches('[data-free]')){S.free[S.track]=el.value;save();updPrompt();return}
+  if(el.matches('[data-in]')){const f=F(),k=el.dataset.in;f[k]=el.type==='checkbox'?el.checked:el.type==='range'?+el.value:el.value;if(el.type==='range'){const o=document.getElementById(el.id+'-o');if(o)o.textContent=el.value}save();updPrompt()}
+});
+document.addEventListener('submit',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&$('#modal').classList.contains('on'))closeModal()});
+
+const secs=['start','map','route','build'];
+const spy=new IntersectionObserver(es=>{es.forEach(en=>{if(en.isIntersecting){const i=secs.indexOf(en.target.id);$$('.st').forEach((b,j)=>b.classList.toggle('on',j===i))}})},{rootMargin:'-35% 0px -60% 0px'});
+secs.forEach(id=>spy.observe(document.getElementById(id)));
+
+renderAll();
+}
+</script>
+</body>
+</html>
