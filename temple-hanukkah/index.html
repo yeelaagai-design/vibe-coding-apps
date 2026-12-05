@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1028">
+<title>מטהרים את המקדש</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Secular+One&family=Assistant:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/style.css">
+<script type="importmap">{ "imports": { "three": "./lib/three.module.min.js" } }</script>
+</head>
+<body>
+<div id="stage"></div>
+
+<!-- ============ HUD ============ -->
+<div id="hud" class="hidden">
+  <div id="hudTop">
+    <div id="objectives" class="panel"><div id="nightTitle"></div><ul id="objList"></ul></div>
+    <div id="stats" class="panel">
+      <div class="stat"><span class="lbl">ניקוד</span><b id="score">0</b></div>
+      <div class="stat"><span class="lbl">שפודים</span><span id="spits"></span></div>
+    </div>
+  </div>
+  <button id="btnPause" class="roundBtn" aria-label="השהיה"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
+  <div id="toast"></div>
+  <div id="info"></div>
+  <div id="charBadge"></div>
+  <div id="controls">
+    <button id="btnAbility" class="ctlBtn"><span class="ctlName" id="abilityName"></span><span class="cd" id="abilityCd"></span></button>
+    <button id="btnDreidel" class="ctlBtn"><svg viewBox="0 0 40 40" class="dreidelIcon"><rect x="11" y="9" width="18" height="16" rx="2"/><path d="M11 25 L20 35 L29 25 Z"/><rect x="18.5" y="3" width="3" height="7" rx="1"/></svg><span class="ctlName">סביבון</span><b id="dreidelCount">3</b></button>
+    <button id="btnAction" class="ctlBtn big"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/><circle id="holdRing" cx="50" cy="50" r="45"/></svg><span id="actionLabel">פעולה</span></button>
+  </div>
+  <div id="keysHint"></div>
+  <canvas id="minimap" class="hidden"></canvas>
+  <div id="indicators"></div>
+</div>
+<div id="joyBase"><div id="joyKnob"></div></div>
+<div id="flash"></div>
+
+<!-- ============ SCREENS ============ -->
+<section id="sc-title" class="screen">
+  <div class="titleBox">
+    <p class="kicker">משחק לחנוכה</p>
+    <h1>מטהרים את<br>המקדש</h1>
+    <p class="lead">מתגנבים בין החיילים היוונים, מחזירים את האור למקדש ומדליקים את המנורה.</p>
+    <div class="btnCol">
+      <button class="btn gold" data-go="new">משחק חדש</button>
+      <button class="btn" data-go="invited">הוזמנתי למשחק</button>
+    </div>
+    <button class="linkBtn soundToggle">סאונד: פועל</button>
+  </div>
+</section>
+
+<section id="sc-mode" class="screen">
+  <div class="card">
+    <h2>איך משחקים?</h2>
+    <div class="choiceRow">
+      <button class="choice" data-go="solo"><b>לבד</b><span>שחקן אחד במכשיר הזה</span></button>
+      <button class="choice" data-go="friends"><b>עם חברים</b><span>עד 4 שחקנים, כל אחד במכשיר שלו</span></button>
+    </div>
+    <button class="linkBtn" data-go="title">חזרה</button>
+  </div>
+</section>
+
+<section id="sc-nights" class="screen">
+  <div class="card">
+    <h2>מאיזה לילה מתחילים?</h2>
+    <div id="nightGrid"></div>
+    <h3>רמת קושי</h3>
+    <div class="seg" id="diffSeg">
+      <button data-diff="family" class="on">משפחתית<small>חיילים איטיים יותר</small></button>
+      <button data-diff="maccabi">מכבית<small>חיילים ערניים</small></button>
+    </div>
+    <div class="btnRow">
+      <button class="btn gold" id="nightsNext">המשך</button>
+      <button class="linkBtn" data-go="mode">חזרה</button>
+    </div>
+  </div>
+</section>
+
+<section id="sc-chars" class="screen">
+  <div class="card wide">
+    <h2 id="charsTitle">בוחרים דמות</h2>
+    <div id="charGrid"></div>
+    <div id="lobbyBox" class="hidden">
+      <div class="lobby">
+        <div class="codeBox">
+          <span class="lbl">קוד המשחק</span>
+          <b id="gameCode">----</b>
+          <div id="qr"></div>
+          <span class="small">סורקים עם המצלמה של הטלפון, או נכנסים לאתר ובוחרים "הוזמנתי למשחק"</span>
+        </div>
+        <div class="playersBox">
+          <span class="lbl">מי כבר כאן</span>
+          <ul id="lobbyPlayers"></ul>
+        </div>
+      </div>
+    </div>
+    <p id="charsNote" class="small"></p>
+    <div class="btnRow">
+      <button class="btn gold" id="charsGo" disabled>יוצאים לדרך</button>
+      <button class="linkBtn" id="charsBack">חזרה</button>
+    </div>
+  </div>
+</section>
+
+<section id="sc-join" class="screen">
+  <div class="card">
+    <h2>מקלידים את קוד המשחק</h2>
+    <input id="joinCode" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" placeholder="0000" dir="ltr">
+    <p id="joinMsg" class="small"></p>
+    <div class="btnRow">
+      <button class="btn gold" id="joinGo">הצטרפות</button>
+      <button class="linkBtn" data-go="title">חזרה</button>
+    </div>
+  </div>
+</section>
+
+<section id="sc-intro" class="screen dim">
+  <div class="card">
+    <p class="kicker" id="introKicker"></p>
+    <h2 id="introTitle"></h2>
+    <p id="introGoal" class="lead"></p>
+    <div id="introCtl" class="ctlHelp"></div>
+    <div class="btnRow"><button class="btn gold" id="introGo">יוצאים!</button></div>
+    <p id="introWait" class="small"></p>
+  </div>
+</section>
+
+<section id="sc-end" class="screen dim">
+  <div class="card">
+    <p class="kicker" id="endKicker"></p>
+    <h2 id="endTitle"></h2>
+    <div id="endCandles"></div>
+    <div id="endStats"></div>
+    <div id="quiz"></div>
+    <div class="btnRow"><button class="btn gold hidden" id="endNext">ללילה הבא</button></div>
+    <p id="endWait" class="small"></p>
+  </div>
+</section>
+
+<section id="sc-final" class="screen dim">
+  <div class="card">
+    <p class="kicker">נס פך השמן</p>
+    <h2>חנוכה שמח!</h2>
+    <p class="lead">שמן שהספיק ליום אחד דלק שמונה ימים. טיהרתם את המקדש והדלקתם את המנורה.</p>
+    <div id="finalStats"></div>
+    <div class="btnRow"><button class="btn gold" data-go="title">לתפריט הראשי</button></div>
+  </div>
+</section>
+
+<section id="sc-pause" class="screen dim">
+  <div class="card">
+    <h2>הפסקה</h2>
+    <p id="pauseNote" class="small"></p>
+    <div class="btnCol">
+      <button class="btn gold" id="pauseResume">ממשיכים</button>
+      <button class="btn soundToggle">סאונד: פועל</button>
+      <button class="btn" id="pauseQuit">יציאה לתפריט</button>
+    </div>
+  </div>
+</section>
+
+<section id="sc-msg" class="screen dim">
+  <div class="card">
+    <h2 id="msgTitle"></h2>
+    <p id="msgText" class="lead"></p>
+    <div class="btnRow"><button class="btn gold" data-go="title">לתפריט הראשי</button></div>
+  </div>
+</section>
+
+<div id="finaleText" class="hidden"><b>נס פך השמן</b><span>שמן ליום אחד, אור לשמונה ימים</span></div>
+<div id="loading">טוענים את המקדש...</div>
+
+<script src="lib/peerjs.min.js"></script>
+<script src="lib/qrcode.js"></script>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
