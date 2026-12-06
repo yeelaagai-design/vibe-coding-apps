@@ -80,6 +80,14 @@ export const sfx = {
     seq.forEach((f, i) => tone(f, 0.5, { type: 'triangle', vol: 0.14, at: i * 0.16 }));
   },
   candle(i) { tone(523 * Math.pow(2, i / 12 * 2), 0.6, { type: 'sine', vol: 0.12 }); },
+  heartbeat() { tone(62, 0.16, { type: 'sine', vol: 0.32 }); tone(55, 0.2, { type: 'sine', vol: 0.26, at: 0.17 }); },
+  whoosh() { noise(0.35, { vol: 0.14, freq: 700, q: 0.4 }); tone(300, 0.3, { type: 'sine', vol: 0.05, slide: 2.2 }); },
+  beep() { tone(660, 0.14, { type: 'square', vol: 0.06 }); },
+  go() { [523, 784, 1047].forEach((f, i) => tone(f, 0.35, { type: 'square', vol: 0.06, at: i * 0.06 })); },
+  bonus() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.22, { type: 'square', vol: 0.05, at: i * 0.06 })); },
+  candleOut() { tone(523, 0.25, { type: 'triangle', vol: 0.1 }); tone(392, 0.35, { type: 'triangle', vol: 0.1, at: 0.18 }); tone(262, 0.5, { type: 'triangle', vol: 0.1, at: 0.4 }); },
+  objective() { [659, 988].forEach((f, i) => tone(f, 0.3, { type: 'triangle', vol: 0.11, at: i * 0.1 })); },
+  pop() { tone(880, 0.08, { type: 'sine', vol: 0.08, slide: 1.6 }); },
 };
 
 // soft ambient drone, darker when the night is dark

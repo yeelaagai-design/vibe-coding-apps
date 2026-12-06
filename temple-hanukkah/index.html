@@ -16,26 +16,35 @@
 
 <!-- ============ HUD ============ -->
 <div id="hud" class="hidden">
-  <div id="hudTop">
-    <div id="objectives" class="panel"><div id="nightTitle"></div><ul id="objList"></ul></div>
-    <div id="stats" class="panel">
-      <div class="stat"><span class="lbl">ניקוד</span><b id="score">0</b></div>
-      <div class="stat"><span class="lbl">שפודים</span><span id="spits"></span></div>
+  <div id="hudHead">
+    <div id="keybar"></div>
+    <div id="hudTop">
+      <div id="objectives" class="panel"><div id="nightTitle"></div><ul id="objList"></ul><div id="nightCandles"></div></div>
+      <div id="stats" class="panel">
+        <div class="stat"><span class="lbl">ניקוד</span><b id="score">0</b></div>
+        <div class="stat"><span class="lbl">שפודים</span><span id="spits"></span></div>
+      </div>
     </div>
   </div>
   <button id="btnPause" class="roundBtn" aria-label="השהיה"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg></button>
   <div id="toast"></div>
+  <div id="callout"></div>
   <div id="info"></div>
   <div id="charBadge"></div>
+  <div id="safeChip">אזור בטוח: כאן לא תופסים אתכם</div>
   <div id="controls">
     <button id="btnAbility" class="ctlBtn"><span class="ctlName" id="abilityName"></span><span class="cd" id="abilityCd"></span></button>
     <button id="btnDreidel" class="ctlBtn"><svg viewBox="0 0 40 40" class="dreidelIcon"><rect x="11" y="9" width="18" height="16" rx="2"/><path d="M11 25 L20 35 L29 25 Z"/><rect x="18.5" y="3" width="3" height="7" rx="1"/></svg><span class="ctlName">סביבון</span><b id="dreidelCount">3</b></button>
     <button id="btnAction" class="ctlBtn big"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45"/><circle id="holdRing" cx="50" cy="50" r="45"/></svg><span id="actionLabel">פעולה</span></button>
   </div>
-  <div id="keysHint"></div>
+  <div id="prompt"><span class="pk"></span><span class="pl"></span><span class="ph"></span><i class="pr"></i></div>
+  <div id="waypoint"><i class="wa"></i><b class="wd"></b><span class="wt"></span></div>
   <canvas id="minimap" class="hidden"></canvas>
   <div id="indicators"></div>
+  <div id="popups"></div>
 </div>
+<div id="vignette"></div>
+<div id="countdown"></div>
 <div id="joyBase"><div id="joyKnob"></div></div>
 <div id="flash"></div>
 
@@ -135,6 +144,7 @@
     <h2 id="endTitle"></h2>
     <div id="endCandles"></div>
     <div id="endStats"></div>
+    <div id="endBadges"></div>
     <div id="quiz"></div>
     <div class="btnRow"><button class="btn gold hidden" id="endNext">ללילה הבא</button></div>
     <p id="endWait" class="small"></p>
@@ -158,6 +168,7 @@
     <div class="btnCol">
       <button class="btn gold" id="pauseResume">ממשיכים</button>
       <button class="btn soundToggle">סאונד: פועל</button>
+      <button class="btn" id="markerToggle">סימון היעד הבא: פועל</button>
       <button class="btn" id="pauseQuit">יציאה לתפריט</button>
     </div>
   </div>

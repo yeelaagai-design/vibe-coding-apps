@@ -112,7 +112,12 @@ export class Game {
     };
     ents.filter((e) => e.type === 'carry').forEach((e) => { this.totals.deliver[e.kind] = (this.totals.deliver[e.kind] || 0) + 1; });
     this.prog = { idols: 0, spit: 0, posts: 0, vessels: 0, deliver: {}, menorah: !!this.nightData.finale, jar: false, lit: false, exitOpen: false };
-    this.stats = { caught: 0, start: 0 };
+    this.stats = { caught: 0, start: 0, escapes: 0, dreidelHits: 0, silent: 0 };
+    this.fx = this.E.fx;
+    this.fx.clear();
+    this.exitFx = [];
+    this.dangerNear = 0; this.noisyNear = false; this.beatT = 0;
+    this.curTarget = null;
     this.checkpoint = { x: sp.x, z: sp.z };
     this.noises = [];
     this.thrown = [];
@@ -143,6 +148,7 @@ export class Game {
   }
 
   cleanup() {
+    if (this.E.fx) this.E.fx.clear();
     if (this.world) {
       this.E.scene.remove(this.world.group);
       this.world.group.traverse((o) => { if (o.geometry) o.geometry.dispose(); });
@@ -235,7 +241,9 @@ export class Game {
     let mvz = fz * input.my + rz * input.mx;
     const mag = Math.min(1, Math.hypot(mvx, mvz));
     me.moving = mag > 0.08;
-    me.running = me.moving && input.run;
+    me.running = me.moving && (input.run || input.runLock);
+    if (input.camReset) { input.camReset = false; this.camYaw = me.ry; input.lastManualCam = -10; }
+    if (input.moveHint) { input.moveHint = false; this.ui.toast(this.ui.isTouch ? 'מזיזים את הדמות בג\'ויסטיק בצד שמאל של המסך' : 'זזים עם WASD או החיצים', 2.5); }
     me.abilityCd = Math.max(0, me.abilityCd - dt);
     me.abilityT = Math.max(0, me.abilityT - dt);
     me.dashT = Math.max(0, me.dashT - dt);
@@ -258,6 +266,11 @@ export class Game {
       }
       me.stepT = (me.stepT || 0) + dt * sp;
       if (me.stepT > 1.6) { me.stepT = 0; sfx.step(me.running ? 0.09 : 0.04); }
+      me.dustT = (me.dustT || 0) + dt;
+      if ((me.running || me.dashT > 0) && me.dustT > 0.09) {
+        me.dustT = 0;
+        this.fx.burst(me.x - mvx * 0.4, 0.2, me.z - mvz * 0.4, { n: 2, puff: true, color: me.dashT > 0 ? 0x8a7ac8 : 0xb8a380, speed: 0.6, up: 0.5, life: 0.55, gravity: 0, drag: 2 });
+      }
     } else me.speed = 0;
 
     this.updateInteraction(dt);
@@ -314,6 +327,7 @@ export class Game {
       }
     }
     const t = this.currentTarget();
+    this.curTarget = t;
     this.ui.setAction(t ? t.label : '', t ? t.kind : 'none');
     if (t && t.kind === 'hold' && input.action) {
       if (this.holdId !== t.e.id) { this.holdId = t.e.id; this.holdT = 0; }
@@ -359,6 +373,9 @@ export class Game {
     me.abilityCd = ab.cooldown; me.abilityT = ab.duration;
     if (ab.oncePerNight) me.cunningUsed = true;
     sfx.ability();
+    if (ab.key === 'dash') { sfx.whoosh(); this.fx.burst(me.x, 1, me.z, { n: 18, color: 0xb68cff, speed: 3, up: 1 }); }
+    if (ab.key === 'cunning') this.fx.burst(me.x, 1.2, me.z, { n: 40, color: 0xff7ad0, speed: 2.5, up: 2.5, life: 1.4 });
+    if (ab.key === 'shadow') this.fx.burst(me.x, 0.8, me.z, { n: 30, color: 0x3a3a6a, speed: 2, up: 1.5, puff: true, life: 1.2 });
     if (ab.key === 'seer') this.showBeams(ab.duration);
     else if (ab.key === 'map') this.ui.showMap(this, ab.duration);
     else if (ab.key === 'dash') me.dashT = ab.duration;
@@ -398,7 +415,12 @@ export class Game {
     const near = (ent, r) => ent && Math.hypot(ent.x - p.x, ent.z - p.z) < r;
     switch (a.a) {
       case 'idol':
-        if (e && e.alive && e.type === 'idol' && near(e, 3.5)) { this.addScore(POINTS.idol); this.emit({ e: 'idol', id: e.id, pid }); }
+        if (e && e.alive && e.type === 'idol' && near(e, 3.5)) {
+          this.addScore(POINTS.idol);
+          const silent = !this.guards.some((g) => ['suspicious', 'chase', 'investigate', 'look'].includes(g.state));
+          if (silent) { this.addScore(25); this.stats.silent++; }
+          this.emit({ e: 'idol', id: e.id, pid, silent: silent ? 1 : 0 });
+        }
         else if (e) this.unpend(pid, e.id);
         break;
       case 'post':
@@ -488,7 +510,16 @@ export class Game {
           this.prog.idols++;
           this.checkpoint = { x: e.zone.x, z: e.zone.z + 1.5 };
           sfx.purify();
-          this.ui.info(mine ? INFO.idol : `${who} טיהר אזור. ${INFO.idol}`);
+          this.fx.ring(e.x, e.z, 0xffd36a, e.zone.r * 1.05, 1.1);
+          this.fx.ring(e.x, e.z, 0xfff3c0, e.zone.r * 0.6, 0.7, 0.15);
+          this.fx.burst(e.x, 1.5, e.z, { n: 70, color: 0xffcf5a, speed: 5, up: 5, life: 1.5 });
+          this.fx.burst(e.x, 1.6, e.z, { n: 18, color: 0x8f8a80, speed: 3.5, up: 4, puff: true, gravity: 9, life: 1 });
+          this.fx.emitter(e.x, 1.25, e.z, { rate: 7, color: 0xff9a3c });
+          this.fx.popup(e.x, 3, e.z, `+${POINTS.idol}`, 'gold');
+          if (Math.hypot(e.x - this.me.x, e.z - this.me.z) < 14) this.fx.shake(0.35);
+          if (ev.silent) { setTimeout(() => { this.ui.callout('טיהור שקט! +25', 'bonus'); sfx.bonus(); }, 350); this.fx.popup(e.x, 3.6, e.z, '+25', 'bonus'); }
+          else this.ui.callout('האזור טוהר!', 'gold');
+          if (!mine) this.ui.toast(`${who} טיהר אזור`, 2.5);
           if (this.isHost) this.onZoneLit();
         }
         break;
@@ -498,17 +529,40 @@ export class Game {
           e.obj.userData.burnt.material = M.mat('#9b6b3a');
           this.prog.posts++;
           sfx.deliver();
+          this.fx.burst(e.x, 2, e.z, { n: 40, color: 0xffc061, speed: 3.5, up: 4 });
+          this.fx.ring(e.x, e.z, 0xffd36a, 4, 0.8);
+          this.fx.popup(e.x, 3.8, e.z, `+${POINTS.gate}`, 'gold');
           this.ui.info(INFO.gate);
         }
         break;
       case 'pick':
         if (e && e.alive) {
           w.removeEntity(e);
-          if (e.type === 'spit') { this.prog.spit++; this.team.spits = Math.min(7, (this.team.spits || 0) + 1); sfx.spit(); this.ui.info(INFO.spit); }
-          else if (e.type === 'vessel') { this.prog.vessels++; this.team.vessels = (this.team.vessels || 0) + 1; sfx.pickup(); this.ui.info(`${VESSELS[e.kind].name}: ${VESSELS[e.kind].info}`); }
-          else if (e.type === 'dreidel') { if (p) p.dreidels++; sfx.pickup(); if (mine) this.ui.toast('סביבון! זורקים אותו כדי להסיח את דעת החיילים', 3); }
+          if (e.type === 'spit') {
+            this.prog.spit++; this.team.spits = Math.min(7, (this.team.spits || 0) + 1); sfx.spit(); this.ui.info(INFO.spit);
+            this.fx.burst(e.x, 1, e.z, { n: 50, color: 0xe8ecff, speed: 4, up: 5 });
+            this.fx.ring(e.x, e.z, 0xdfe6ff, 3.5, 0.8);
+            this.fx.popup(e.x, 2.2, e.z, `+${POINTS.spit}`, 'gold');
+            this.ui.callout(`שפוד ${this.team.spits} מתוך 7!`, 'silver');
+          } else if (e.type === 'vessel') {
+            this.prog.vessels++; this.team.vessels = (this.team.vessels || 0) + 1; sfx.pickup(); this.ui.info(`${VESSELS[e.kind].name}: ${VESSELS[e.kind].info}`);
+            this.fx.burst(e.x, 1, e.z, { n: 30, color: 0xffd060, speed: 3, up: 4 });
+            this.fx.popup(e.x, 2.2, e.z, `+${POINTS.vessel}`, 'gold');
+            if (this.prog.vessels >= this.totals.vessels) setTimeout(() => { this.ui.callout('כל כלי השרת נאספו! נר שני', 'gold'); sfx.bonus(); }, 300);
+          } else if (e.type === 'dreidel') {
+            if (p) p.dreidels++; sfx.pickup(); if (mine) this.ui.toast('סביבון! זורקים אותו כדי להסיח את דעת החיילים', 3);
+            this.fx.burst(e.x, 1, e.z, { n: 20, color: 0x8fb8ff, speed: 3, up: 3 });
+            this.fx.popup(e.x, 2, e.z, '+1 סביבון', 'blue');
+          }
           else if (e.type === 'carry' && p) { e.carriedBy = p.id; this.carry(p, e.kind); sfx.pickup(); if (mine) this.ui.toast(`הרמת ${CARRY_LABEL[e.kind]}. מביאים ${this.deliverHint(e.kind)}`, 3); }
-          else if (e.type === 'jar' && p) { e.carriedBy = p.id; e.kind = 'jar'; this.carry(p, 'jar'); this.prog.jar = true; sfx.spit(); this.ui.info(INFO.jarGood); }
+          else if (e.type === 'jar' && p) {
+            e.carriedBy = p.id; e.kind = 'jar'; this.carry(p, 'jar'); this.prog.jar = true; sfx.spit(); this.ui.info(INFO.jarGood);
+            this.fx.burst(e.x, 1, e.z, { n: 80, color: 0xffe08a, speed: 4.5, up: 6, life: 1.6 });
+            this.fx.ring(e.x, e.z, 0xffe08a, 6, 1);
+            this.fx.popup(e.x, 2.2, e.z, '+150', 'gold');
+            this.ui.callout('פך טהור! למנורה!', 'gold');
+          }
+          if (e.type === 'carry') this.fx.burst(e.x, 0.8, e.z, { n: 14, color: 0xffb36a, speed: 2, up: 2 });
         }
         break;
       case 'deliver':
@@ -518,6 +572,7 @@ export class Game {
           if (held) { held.carriedBy = null; held.delivered = true; }
           this.prog.deliver[ev.kind] = (this.prog.deliver[ev.kind] || 0) + 1;
           sfx.deliver();
+          if (e) { this.fx.burst(e.x, 1.4, e.z, { n: 35, color: 0xffd36a, speed: 3, up: 4 }); this.fx.popup(e.x, 2.6, e.z, `+${POINTS.deliver}`, 'gold'); }
           const info = { stone: INFO.stone, bread: INFO.bread, incense: INFO.incense, curtain: INFO.curtain }[ev.kind];
           if (info) this.ui.info(info);
           if (ev.kind === 'curtain' && w.curtainMesh) w.curtainMesh.visible = true;
@@ -529,7 +584,12 @@ export class Game {
         }
         break;
       case 'jarBad':
-        if (e && e.alive) { w.removeEntity(e); sfx.bad(); if (mine) this.ui.info(INFO.jarBad); else this.ui.toast(`${who} מצא פך טמא`, 2); }
+        if (e && e.alive) {
+          w.removeEntity(e); sfx.bad(); if (mine) this.ui.info(INFO.jarBad); else this.ui.toast(`${who} מצא פך טמא`, 2);
+          this.fx.burst(e.x, 0.6, e.z, { n: 25, color: 0x7a8a5a, speed: 3, up: 3, puff: true, gravity: 8 });
+          this.fx.popup(e.x, 1.8, e.z, 'טמא!', 'red');
+          if (mine) this.fx.shake(0.2);
+        }
         break;
       case 'block':
         if (e) {
@@ -542,7 +602,14 @@ export class Game {
         break;
       case 'menorah':
         this.prog.menorahBuilt = true;
-        if (w.menorah) w.menorah.visible = true;
+        if (w.menorah) {
+          w.menorah.visible = true;
+          const mp = w.menorahPos;
+          this.fx.burst(mp.x, 2.2, mp.z, { n: 90, color: 0xdfe6ff, speed: 4, up: 4, life: 1.6 });
+          this.fx.ring(mp.x, mp.z, 0xffd36a, 7, 1.2);
+          this.fx.shake(0.3);
+          this.ui.callout('המנורה הורכבה!', 'gold');
+        }
         sfx.purify();
         this.ui.info(INFO.menorah);
         break;
@@ -558,6 +625,7 @@ export class Game {
         obj.position.set(sx, 1.2, sz);
         this.E.scene.add(obj);
         this.thrown.push({ obj, sx, sz, x: ev.x, z: ev.z, t: 0 });
+        setTimeout(() => { if (this.fx && this.world) { this.fx.ring(ev.x, ev.z, 0x8fb8ff, 5.5, 1); this.fx.burst(ev.x, 0.3, ev.z, { n: 16, color: 0x8fb8ff, speed: 3, up: 2 }); } }, 450);
         sfx.throw();
         setTimeout(() => sfx.dreidel(), 450);
         break;
@@ -574,6 +642,10 @@ export class Game {
           if (ev.drop) ev.drop.forEach((d) => this.respawnCarry(d));
           sfx.caught();
           this.stats.caught++;
+          this.fx.popup(p.x, 2.4, p.z, `${POINTS.caught}`, 'red');
+          this.fx.burst(p.x, 1.2, p.z, { n: 30, color: 0xff4a3a, speed: 3, up: 3 });
+          if (mine) this.fx.shake(0.7);
+          if (this.stats.caught === 1) setTimeout(() => { this.ui.callout('נר כבה... נתפסתם', 'red'); sfx.candleOut(); }, 500);
         }
         break;
       case 'exitOpen':
@@ -582,11 +654,23 @@ export class Game {
           w.solid[x.r][x.c] = null;
           x.obj.userData.door.visible = false;
           x.obj.userData.portal.visible = true;
+          this.fx.beam(x.x, x.z, 0xffe7a0, 30, 1.1);
+          this.fx.emitter(x.x, 0.3, x.z, { rate: 14, color: 0xffd36a, spread: 1.6, up: 2.2, life: 1.8 });
+          this.fx.ring(x.x, x.z, 0xffe7a0, 6, 1.2);
         }
+        this.ui.callout('השער נפתח!', 'gold');
         sfx.door();
         this.ui.toast('השער נפתח! יוצאים דרכו ללילה הבא', 4);
         break;
+      case 'bonus':
+        if (p) {
+          this.fx.popup(p.x, 2.6, p.z, `+${ev.pts}`, 'bonus');
+          if (mine) { this.ui.callout(`התחמקות! +${ev.pts}`, 'bonus'); sfx.bonus(); }
+          else this.ui.toast(`${who} התחמק מחייל!`, 2);
+        }
+        break;
       case 'levelDone':
+        for (const pl of this.players.values()) this.fx.burst(pl.x, 1.5, pl.z, { n: 60, color: 0xffd36a, speed: 4, up: 6, life: 1.6 });
         this.done = true;
         this.ui.levelDone(this, ev.stats);
         break;
@@ -672,6 +756,11 @@ export class Game {
     if (pr.exitOpen) list.push({ text: 'לצאת בשער', n: 0, of: 1, exit: true });
     if (t.vessels) list.push({ text: 'כלי שרת (רשות)', n: pr.vessels, of: t.vessels, optional: true });
     this.ui.setObjectives(list, this.team.score, this.me.dreidels, this.team.spits || 0);
+    const doneAll = pr.exitOpen || this.objectivesDone();
+    this.ui.setNightCandles([doneAll, t.vessels ? pr.vessels >= t.vessels : true, this.stats.caught === 0]);
+    const doneCount = list.filter((o) => !o.optional && !o.exit && o.n >= o.of).length;
+    if (this.lastDoneCount !== undefined && doneCount > this.lastDoneCount) sfx.objective();
+    this.lastDoneCount = doneCount;
   }
 
   // ---------------------------------------------------------------- host simulation
@@ -713,7 +802,7 @@ export class Game {
   makeStats() {
     const vesselsAll = this.prog.vessels >= this.totals.vessels;
     const candles = 1 + (vesselsAll ? 1 : 0) + (this.stats.caught === 0 ? 1 : 0);
-    return { n: this.nightData.n, time: Math.round(this.time), caught: this.stats.caught, vessels: this.prog.vessels, vesselsTotal: this.totals.vessels, score: this.team.score, candles };
+    return { n: this.nightData.n, time: Math.round(this.time), caught: this.stats.caught, vessels: this.prog.vessels, vesselsTotal: this.totals.vessels, score: this.team.score, candles, escapes: this.stats.escapes, dreidelHits: this.stats.dreidelHits, silent: this.stats.silent };
   }
 
   visiblePlayers() { return [...this.players.values()]; }
@@ -769,6 +858,10 @@ export class Game {
       const valid = p && p.invuln <= 0 && p.hiddenT <= 0 && !w.zoneAt(p.x, p.z);
       if (!seen) g.lostT = (g.lostT || 0) + dt;
       if (!valid || g.lostT > 2.5) {
+        if (p && p.invuln <= 0 && !this.done) {
+          this.addScore(15); this.stats.escapes++;
+          this.emit({ e: 'bonus', kind: 'escape', pid: p.id, pts: 15 });
+        }
         g.state = 'investigate'; g.susp = 0.5;
         const ls = g.lastSeen;
         const cell = ls ? w.nearestOpen(cellOf(ls.x), cellOf(ls.z), true) : null;
@@ -789,15 +882,11 @@ export class Game {
     } else if (g.heard && !(g.inv && Math.hypot(g.heard.x - g.inv.x, g.heard.z - g.inv.z) < 3 && (g.state === 'investigate' || g.state === 'look'))) {
       const h = g.heard; g.heard = null;
       const cell = w.nearestOpen(cellOf(h.x), cellOf(h.z), true);
-      if (this.pathTo(g, cell)) { g.state = 'investigate'; g.stateT = 0; g.inv = { x: h.x, z: h.z }; }
+      if (this.pathTo(g, cell)) { g.state = 'investigate'; g.stateT = 0; g.inv = { x: h.x, z: h.z }; if (h.dreidel) this.stats.dreidelHits++; }
     } else if (g.state === 'suspicious' && g.susp < 0.08) {
       g.state = 'back'; this.pathTo(g, g.loop[g.li]);
     }
     g.heard = null;
-    if (g.state !== prev) {
-      if (g.state === 'chase') sfx.alert();
-      else if (g.state === 'suspicious' || g.state === 'investigate') sfx.suspicious();
-    }
 
     // ---- movement
     let speed = D.guardSpeed;
@@ -889,6 +978,37 @@ export class Game {
     this.ui.setScore(this.team.score, this.me.dreidels);
   }
 
+  // where the gold marker points: the nearest thing still needed
+  nextGoal() {
+    const w = this.world, me = this.me, pr = this.prog;
+    const near = (list) => {
+      let best = null, bd = Infinity;
+      for (const e of list) { const d = Math.hypot(e.x - me.x, e.z - me.z); if (d < bd) { bd = d; best = e; } }
+      return best;
+    };
+    const alive = (type) => w.entities.filter((e) => e.alive && !e.pending && e.type === type);
+    const LBL = { idol: 'פסל', spit: 'שפוד', post: 'עמוד שער', carry: 'לאסוף', target: 'להביא לכאן', jar: 'פך שמן', stand: 'המנורה', exit: 'השער' };
+    // carrying something: go deliver it
+    const carried = me.carrying.find((k) => k !== 'jar');
+    if (carried) {
+      const t = near(w.entities.filter((e) => e.type === 'target' && e.kind === carried));
+      if (t) return { x: t.x, z: t.z, label: LBL.target };
+    }
+    if (this.nightData.finale && me.carrying.includes('jar') && w.menorahPos) return { x: w.menorahPos.x, z: w.menorahPos.z, y: 3, label: 'להדליק' };
+    if (pr.exitOpen && w.exits.length) { const x = near(w.exits); return { x: x.x, z: x.z, y: 3, label: LBL.exit }; }
+    const cands = [...alive('idol'), ...alive('spit'), ...w.entities.filter((e) => e.type === 'post' && !e.fixed)];
+    if (me.carrying.length < me.ch.carry) cands.push(...alive('carry'));
+    if (this.nightData.n === 7 && pr.spit && !pr.menorahBuilt && w.menorahPos) cands.push({ type: 'stand', x: w.menorahPos.x, z: w.menorahPos.z });
+    if (this.nightData.finale && !pr.jar) {
+      const jars = alive('jar');
+      const pure = jars.find((j) => j.idx === this.pureJar);
+      if (me.ch.id === 'matityahu' && pure) cands.push(pure); else cands.push(...jars);
+    }
+    const g = near(cands);
+    if (!g) return null;
+    return { x: g.x, z: g.z, y: g.type === 'idol' ? 3.4 : 2.4, label: LBL[g.type] || '' };
+  }
+
   // ---------------------------------------------------------------- rendering helpers
   renderCommon(dt) {
     const w = this.world;
@@ -928,6 +1048,18 @@ export class Game {
       else if (g.state === 'frozen') { icon.visible = true; icon.material.map = M.TEX.talk; }
       else if (g.state === 'suspicious' || g.state === 'investigate' || g.state === 'look') { icon.visible = true; icon.material.map = M.TEX.q; }
       else icon.visible = false;
+      if (g.shownState !== g.state) {
+        const was = g.shownState;
+        g.shownState = g.state;
+        g.popT = 0.35;
+        const dme = Math.hypot(g.x - this.me.x, g.z - this.me.z);
+        if (g.state === 'chase' && !this.finale) { sfx.alert(); if (dme < 16) this.fx.shake(0.3); this.fx.burst(g.x, 2.6, g.z, { n: 14, color: 0xff4a3a, speed: 2, up: 2 }); }
+        else if ((g.state === 'suspicious' || g.state === 'investigate') && was !== 'chase' && dme < 18) sfx.suspicious();
+        else if (g.state === 'frozen') this.fx.ring(g.x, g.z, 0x7fd4ff, 3, 0.8);
+      }
+      g.popT = Math.max(0, (g.popT || 0) - dt);
+      const ps = 0.6 * (1 + Math.sin((1 - g.popT / 0.35) * Math.PI) * (g.popT > 0 ? 0.7 : 0));
+      icon.scale.set(ps, ps, ps);
       icon.position.y = 2.65 + Math.sin(this.time * 6) * 0.06;
       // guard footsteps near me
       const d = Math.hypot(g.x - this.me.x, g.z - this.me.z);
@@ -949,9 +1081,24 @@ export class Game {
     if (this.me.ch.id === 'matityahu' && this.nightData.finale) {
       for (const e of w.entities) if (e.type === 'jar' && e.alive && e.idx === this.pureJar) e.obj.children.forEach((c) => { if (c.isSprite) c.scale.setScalar(1.6 + Math.sin(this.time * 4) * 0.3); });
     }
+    // how much danger is around me (drives the vignette, heartbeat and key bar)
+    let danger = 0, noisy = false;
+    const me = this.me;
+    for (const g of this.guards) {
+      const d = Math.hypot(g.x - me.x, g.z - me.z);
+      if (g.state === 'chase' && d < 16) danger = 2;
+      else if ((g.state === 'suspicious' || g.state === 'investigate') && d < 12) danger = Math.max(danger, 1);
+      if (d < this.diff.hear * me.ch.noise) noisy = true;
+    }
+    if (this.finale || this.done) danger = 0;
+    this.dangerNear = danger; this.noisyNear = noisy;
+    this.beatT -= dt;
+    if (danger >= 2 && this.beatT <= 0 && !this.paused) { sfx.heartbeat(); this.beatT = 0.62; }
+    // dim my lamp while hiding in the shadows
+    if (me.abilityT > 0 && me.ch.ability.key === 'shadow') me.lamp.intensity = 4; else me.lamp.intensity = 16;
+    this.fx.update(dt);
     if (!this.finale) this.updateCamera(dt);
-    this.ui.updateIndicators(this);
-    this.ui.setAbility(this.me);
+    this.ui.frame(this);
   }
 
   updateCone(g) {
@@ -983,7 +1130,7 @@ export class Game {
     const close = Math.max(0, Math.min(1, 1 - (dd - 0.7) / (dist - 0.7)));
     const target = new THREE.Vector3(me.x - fx * dd, height + close * 3.4, me.z - fz * dd);
     this.camPos.lerp(target, Math.min(1, dt * 10));
-    cam.position.copy(this.camPos);
+    cam.position.copy(this.camPos).add(this.fx.shakeVec);
     const ahead = 1.4 * (1 - close);
     cam.lookAt(me.x + fx * (ahead + close * 0.8), 1.4 - close * 1.2, me.z + fz * (ahead + close * 0.8));
   }
@@ -1036,7 +1183,13 @@ export class Game {
     cam.lookAt(mp.x, 2.3, mp.z);
     const flames = w.menorah.userData.flames;
     const want = Math.min(7, Math.floor(f.t / 0.7));
-    while (f.lit < want) { flames[[3, 2, 4, 1, 5, 0, 6][f.lit]].visible = true; sfx.candle(f.lit); f.lit++; }
+    while (f.lit < want) {
+      const fl = flames[[3, 2, 4, 1, 5, 0, 6][f.lit]];
+      fl.visible = true; sfx.candle(f.lit); f.lit++;
+      const wp = new THREE.Vector3(); fl.getWorldPosition(wp);
+      this.fx.burst(wp.x, wp.y + 0.2, wp.z, { n: 24, color: 0xffc04a, speed: 1.6, up: 2.5, life: 1.2 });
+      if (f.lit === 7) { this.fx.ring(mp.x, mp.z, 0xffd36a, 9, 1.6); this.fx.burst(mp.x, 3, mp.z, { n: 120, color: 0xffe08a, speed: 5, up: 7, life: 2 }); this.fx.emitter(mp.x, 2.7, mp.z, { rate: 16, color: 0xffc04a, spread: 2, up: 1.4 }); }
+    }
     w.menorahLight.intensity = Math.min(60, f.t * 12);
     this.E.hemi.intensity = Math.min(1.3, 0.55 + f.t * 0.08);
     if (f.t > 1 && !f.shown) { f.shown = true; this.ui.finaleText(); }

@@ -5,7 +5,30 @@ export const input = {
   dreidelEdge: false, abilityEdge: false, pauseEdge: false,
   camDX: 0, lastManualCam: -10,
   enabled: false,
+  runLock: false, camReset: false,
 };
+
+// the labels in the top bar are buttons too (no keyboard needed on a phone)
+export function bindChip(el, k) {
+  const down = (e) => {
+    e.preventDefault(); e.stopPropagation();
+    if (!input.enabled && k !== 'pause') return;
+    el.classList.add('press');
+    if (k === 'act') { input.btnAction = true; input.actionEdge = true; }
+    else if (k === 'dreidel') input.dreidelEdge = true;
+    else if (k === 'ability') input.abilityEdge = true;
+    else if (k === 'pause') input.pauseEdge = true;
+    else if (k === 'run') input.runLock = !input.runLock;
+    else if (k === 'cam') input.camReset = true;
+    else if (k === 'move') input.moveHint = true;
+  };
+  const up = () => { el.classList.remove('press'); if (k === 'act') input.btnAction = false; };
+  el.addEventListener('pointerdown', down);
+  el.addEventListener('pointerup', up);
+  el.addEventListener('pointercancel', up);
+  el.addEventListener('pointerleave', up);
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
 
 const keys = new Set();
 let joyId = null, joyOX = 0, joyOY = 0, camId = null, camLX = 0;
@@ -125,7 +148,7 @@ export function consumeEdges() {
 
 export function resetInput() {
   keys.clear();
-  input.mx = input.my = 0; input.run = false; input.action = false; input.btnAction = false;
+  input.mx = input.my = 0; input.run = false; input.action = false; input.btnAction = false; input.camReset = false;
   joyId = camId = null;
   if (joyBase) joyBase.style.display = 'none';
   consumeEdges();

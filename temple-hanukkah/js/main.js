@@ -6,6 +6,7 @@ import { World } from './world.js';
 import { Game } from './game.js';
 import { UI } from './ui.js';
 import { Net } from './net.js';
+import { FX } from './fx.js';
 import { input, initInput, resetInput } from './input.js';
 import { initAudio, setSound, soundOn, stopDrone, sfx } from './audio.js';
 
@@ -39,6 +40,7 @@ class App {
     this.lobby = [];
     this.team = { score: 0, spits: 0, vessels: 0, candles: {} };
     this.inGame = false;
+    this.markers = store.get().markers !== false;
     initInput(this.E.renderer.domElement);
     this.bindMenus();
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.inGame && !this.isMulti && !this.game.paused) this.togglePause(true); });
@@ -81,6 +83,7 @@ class App {
     sky.add(stars, moonS);
     scene.add(sky);
     this.E = { renderer, scene, camera, hemi, moon, sky };
+    this.E.fx = new FX(scene, camera);
     window.addEventListener('resize', () => {
       renderer.setSize(window.innerWidth, window.innerHeight);
       camera.aspect = window.innerWidth / window.innerHeight;
@@ -148,10 +151,16 @@ class App {
     $('endNext').addEventListener('click', () => { sfx.click(); this.nextNight(); });
     $('pauseResume').addEventListener('click', () => this.togglePause(false));
     $('pauseQuit').addEventListener('click', () => this.quitToTitle());
+    $('markerToggle').addEventListener('click', () => {
+      this.markers = !this.markers;
+      const prog = store.get(); prog.markers = this.markers; store.set(prog);
+      this.refreshSoundLabels();
+    });
   }
 
   refreshSoundLabels() {
     document.querySelectorAll('.soundToggle').forEach((b) => { b.textContent = soundOn() ? 'סאונד: פועל' : 'סאונד: כבוי'; });
+    $('markerToggle').textContent = this.markers ? 'סימון היעד הבא: פועל' : 'סימון היעד הבא: כבוי';
   }
 
   go(where) {
@@ -402,8 +411,8 @@ class App {
     $('introGoal').textContent = n.goal;
     const ch = charById(cfg.players.find((p) => p.id === cfg.localId).charId);
     const rows = this.ui.isTouch
-      ? [['ג\'ויסטיק בצד שמאל', 'הליכה (עד הסוף = ריצה)'], ['גרירה בצד ימין', 'סיבוב המצלמה'], ['כפתור הפעולה', 'לחיצה ארוכה ליד פסל'], ['סביבון', 'זורקים כדי להסיח את דעת החיילים'], [ch.ability.name, ch.ability.desc]]
-      : [['WASD / חיצים', 'הליכה'], ['Shift', 'ריצה (רועשת)'], ['E / רווח', 'פעולה (להחזיק ליד פסל)'], ['Q', 'זריקת סביבון'], ['F', `${ch.ability.name}: ${ch.ability.desc}`], ['גרירה בעכבר', 'סיבוב המצלמה']];
+      ? [['ג\'ויסטיק בצד שמאל', 'הליכה (עד הסוף = ריצה)'], ['גרירה בצד ימין', 'סיבוב המצלמה'], ['כפתור הפעולה', 'לחיצה ארוכה ליד פסל'], ['סביבון', 'זורקים כדי להסיח את דעת החיילים'], [ch.ability.name, ch.ability.desc], ['הסרגל למעלה', 'אפשר ללחוץ על כל פעולה שכתובה בו']]
+      : [['WASD / חיצים', 'הליכה'], ['Shift', 'ריצה (רועשת)'], ['E / רווח', 'פעולה (להחזיק ליד פסל)'], ['Q', 'זריקת סביבון'], ['F', `${ch.ability.name}: ${ch.ability.desc}`], ['גרירה בעכבר', 'סיבוב המצלמה'], ['הסרגל למעלה', 'אפשר גם ללחוץ עליו בעכבר']];
     $('introCtl').innerHTML = rows.map(([k, v]) => `<div><kbd>${esc(k)}</kbd><span>${esc(v)}</span></div>`).join('');
     const guest = this.mode === 'guest';
     $('introGo').classList.toggle('hidden', guest);
@@ -415,17 +424,23 @@ class App {
   }
 
   beginPlay(fromHost) {
+    if (this.counting) return;
     if (this.mode === 'host' && this.net) this.net.broadcast({ t: 'go' });
     this.ui.hideScreens();
-    this.game.paused = false;
     this.game.ui.showHUD(this.game);
     this.game.updateObjectives();
-    input.enabled = true;
+    this.counting = true;
+    this.ui.countdown(() => {
+      this.counting = false;
+      if (!this.inGame) return;
+      this.game.paused = false;
+      input.enabled = true;
+    });
     if (this.ui.isTouch && window.innerHeight > window.innerWidth * 1.2 && this.night === 1) setTimeout(() => this.ui.toast('טיפ: נוח יותר לשחק כשהטלפון לרוחב', 4), 6500);
   }
 
   togglePause(force) {
-    if (!this.inGame || this.game.done || this.game.finale) return;
+    if (!this.inGame || this.game.done || this.game.finale || this.counting) return;
     const open = $('sc-pause').classList.contains('on');
     const want = force === undefined ? !open : force;
     if (want) {
