@@ -38,6 +38,20 @@ export class UI {
     $('minimap').classList.add('hidden');
     this.buildKeybar(ch);
     this.lastCandles = '';
+    this.objDone = undefined;
+    const ob = $('objectives');
+    ob.dataset.pinned = '0';
+    if (!this.obBound) {
+      this.obBound = true;
+      ob.addEventListener('pointerdown', (e) => {
+        if (!document.body.classList.contains('compact')) return;
+        e.preventDefault(); e.stopPropagation();
+        const pin = ob.dataset.pinned !== '1';
+        ob.dataset.pinned = pin ? '1' : '0';
+        ob.classList.toggle('open', pin);
+      });
+    }
+    this.peekObjectives(5000);
     this.setHold(0);
     this.setAction('', 'none');
     this.setDanger(0, 0);
@@ -51,13 +65,11 @@ export class UI {
 
   buildKeybar(ch) {
     const push = ch.ability.key === 'push';
+    // on a phone the big buttons already cover action, dreidel and ability: keep the bar short
     const chips = this.isTouch ? [
-      ['move', '', 'ג\'ויסטיק: הליכה'],
       ['run', '', 'ריצה'],
-      ['act', '', 'פעולה'],
-      ['dreidel', '', 'סביבון'],
-      push ? null : ['ability', '', ch.ability.name],
       ['cam', '', 'מצלמה לאחור'],
+      ['act', '', 'פעולה'],
     ] : [
       ['move', '<kbd>W A S D</kbd><kbd>חיצים</kbd>', 'הליכה'],
       ['run', '<kbd>Shift</kbd>', 'ריצה'],
@@ -86,6 +98,13 @@ export class UI {
   }
 
   setObjectives(list, score, dreidels, spits) {
+    const req = list.filter((o) => !o.optional && !o.exit);
+    const done = req.filter((o) => o.n >= o.of).length;
+    const exit = list.some((o) => o.exit);
+    $('objSum').textContent = exit ? 'לשער!' : `משימות ${done}/${req.length}`;
+    // compact screens: the list folds away and opens for a moment when something is done
+    if (this.objDone !== undefined && done > this.objDone) this.peekObjectives();
+    this.objDone = done;
     $('objList').innerHTML = list.map((o) => {
       const done = !o.exit && o.n >= o.of;
       const cls = o.exit ? 'exit' : (done ? 'done' : (o.optional ? 'opt' : ''));
@@ -95,6 +114,14 @@ export class UI {
     const old = $('spits').querySelectorAll('i.got').length;
     $('spits').innerHTML = Array.from({ length: 7 }, (_, i) => `<i class="${i < spits ? 'got' : ''}${i < spits && i >= old && old > 0 ? ' pop' : ''}"></i>`).join('');
     this.setScore(score, dreidels);
+  }
+
+  peekObjectives(ms = 3200) {
+    const o = $('objectives');
+    if (o.dataset.pinned === '1') return;
+    o.classList.add('open');
+    clearTimeout(this.peekT);
+    this.peekT = setTimeout(() => { if (o.dataset.pinned !== '1') o.classList.remove('open'); }, ms);
   }
 
   // three candles of the night rating, live
@@ -218,7 +245,7 @@ export class UI {
     // ---- key bar
     const t = game.curTarget;
     const act = t && t.kind !== 'none';
-    this.chip('act', act ? 'hot' : (t ? 'off' : ''), t ? (t.kind === 'hold' ? `להחזיק: ${t.label}` : t.label) : 'פעולה');
+    this.chip('act', act ? 'hot' : (t ? 'off' : (this.isTouch ? 'gone' : '')), t ? (t.kind === 'hold' ? `להחזיק: ${t.label}` : t.label) : 'פעולה');
     const near = game.dangerNear;
     this.chip('dreidel', me.dreidels <= 0 ? 'off' : (near >= 1 ? 'hot' : ''), undefined, me.dreidels);
     const ab = me.ch.ability;

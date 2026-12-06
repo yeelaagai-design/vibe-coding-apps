@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { charById, NIGHTS, POINTS, DIFFICULTY, PLAYER_SPEED, INFO, VESSELS } from './data.js';
 import { World, cellOf, cx } from './world.js';
 import * as M from './models.js';
-import { input, pollKeyboard, consumeEdges } from './input.js';
+import { input, pollKeyboard, consumeEdges, showJoystick } from './input.js';
 import { sfx, startDrone } from './audio.js';
 
 const STATE_CODE = { patrol: 0, suspicious: 1, investigate: 2, chase: 3, back: 4, frozen: 5, look: 6 };
@@ -249,7 +249,7 @@ export class Game {
     me.dashT = Math.max(0, me.dashT - dt);
     me.invuln = Math.max(0, me.invuln - dt);
     if (me.moving) {
-      let sp = (me.running ? PLAYER_SPEED.run : PLAYER_SPEED.walk) * ch.speed * Math.min(1, mag * 1.15);
+      let sp = (me.running ? PLAYER_SPEED.run : PLAYER_SPEED.walk) * ch.speed * Math.min(1, mag);
       if (me.dashT > 0) sp *= 1.6;
       if (me.carrying.some((k) => HEAVY.has(k))) sp *= 0.85;
       const d = Math.hypot(mvx, mvz) || 1;
@@ -259,10 +259,12 @@ export class Game {
       me.x = nx; me.z = nz;
       me.ry = lerpAngle(me.ry, Math.atan2(mvx, mvz), Math.min(1, dt * 12));
       // gentle auto-follow camera
+      // the camera swings behind us only while we walk forward-ish, so walking sideways stays straight
       const now = performance.now() / 1000;
-      if (now - input.lastManualCam > 1.5) {
-        const diff = angDiff(this.camYaw, me.ry);
-        if (Math.abs(diff) < 1.9) this.camYaw += diff * Math.min(1, dt * 0.9);
+      if (now - input.lastManualCam > 1.2) {
+        const diff = angDiff(this.camYaw, Math.atan2(mvx, mvz));
+        const fwd = Math.cos(diff);
+        if (fwd > 0.35) this.camYaw += diff * Math.min(1, dt * (this.ui.isTouch ? 2.4 : 1.4) * fwd * fwd);
       }
       me.stepT = (me.stepT || 0) + dt * sp;
       if (me.stepT > 1.6) { me.stepT = 0; sfx.step(me.running ? 0.09 : 0.04); }
@@ -1162,6 +1164,7 @@ export class Game {
   startFinale() {
     this.finale = { t: 0, lit: 0 };
     this.ui.hideHUD();
+    showJoystick(false);
     for (const g of this.guards) { g.cone.visible = false; g.obj.visible = false; }
     sfx.win();
   }

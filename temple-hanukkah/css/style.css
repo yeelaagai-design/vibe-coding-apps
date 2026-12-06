@@ -251,8 +251,10 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 #indicators .ind.guard { background: var(--red); color: #fff; }
 #indicators .ind.guard.q { background: #ffd54a; color: #1a1206; }
 #indicators .ind .tip { position: absolute; width: 0; height: 0; border: 8px solid transparent; }
-#joyBase { position: fixed; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; background: rgba(255,255,255,0.08); border: 2px solid rgba(255,255,255,0.3); display: none; z-index: 11; pointer-events: none; }
-#joyKnob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; border-radius: 50%; background: rgba(242,193,78,0.7); transform: translate(-50%,-50%); }
+#joyBase { position: fixed; width: 140px; height: 140px; margin: -70px 0 0 -70px; border-radius: 50%; background: rgba(255,255,255,0.1); border: 2px solid rgba(255,255,255,0.35); display: none; z-index: 11; pointer-events: none; transition: opacity 0.2s; }
+#joyBase.idle { opacity: 0.45; }
+#joyBase.idle::after { content: 'הליכה'; position: absolute; left: 50%; top: -24px; transform: translateX(-50%); font-weight: 800; font-size: 13px; color: #fff; text-shadow: 0 1px 3px #000; }
+#joyKnob { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; border-radius: 50%; background: rgba(242,193,78,0.75); border: 2px solid rgba(255,255,255,0.6); transform: translate(-50%,-50%); }
 #flash { position: fixed; inset: 0; background: radial-gradient(circle, rgba(229,72,62,0) 30%, rgba(229,72,62,0.65)); opacity: 0; pointer-events: none; z-index: 12; transition: opacity 0.6s; }
 #flash.on { opacity: 1; transition: none; }
 #finaleText { position: fixed; left: 50%; bottom: 10%; transform: translateX(-50%); text-align: center; z-index: 15; animation: rise 2s ease-out both; background: radial-gradient(ellipse at center, rgba(8,10,28,0.78), rgba(8,10,28,0) 72%); padding: 26px 70px; }
@@ -270,3 +272,49 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
   .ctlBtn { width: 62px; height: 62px; } .ctlBtn.big { width: 88px; height: 88px; }
   #info { bottom: 110px; font-size: 14px; } #toast { top: 18%; font-size: 15px; }
 }
+
+/* ---------- compact HUD (phones, small windows) ---------- */
+.kc.gone { display: none; }
+#objSum { display: none; }
+body.compact #hudHead { left: 58px; right: 8px; gap: 6px; }
+body.compact #keybar { padding: 3px 4px; gap: 3px; }
+body.compact #objectives { pointer-events: auto; cursor: pointer; max-width: min(46vw, 320px); padding: 5px 10px; display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px; }
+body.compact #nightTitle { font-size: 14px; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+body.compact #objSum { display: block; font-weight: 800; font-size: 13px; color: var(--gold2); white-space: nowrap; }
+body.compact #objSum::after { content: ' ▾'; font-size: 10px; opacity: 0.8; }
+body.compact #objectives.open #objSum::after { content: ' ▴'; }
+body.compact #objList { display: none; grid-column: 1 / -1; font-size: 12.5px; margin-top: 4px; }
+body.compact #objectives.open #objList { display: grid; }
+body.compact #nightCandles { grid-column: 1 / -1; margin-top: 3px; padding-top: 3px; gap: 6px; }
+body.compact .nc { width: auto; }
+body.compact .nc small { display: none; }
+body.compact .nc i { height: 12px; width: 6px; margin-top: 8px; }
+body.compact .nc.lit i::after { width: 11px; height: 10px; top: -10px; left: -2.5px; }
+body.compact #objectives:not(.open) #nightCandles { display: none; }
+body.compact #stats { padding: 4px 10px; gap: 10px; }
+body.compact .stat .lbl { display: none; }
+body.compact #score { font-size: 17px; }
+body.compact #spits i { height: 13px; width: 3px; }
+body.compact #toast { top: 104px; font-size: 14px; padding: 6px 12px; max-width: min(56vw, 440px); }
+body.compact #info { bottom: 8px; font-size: 13px; width: min(44vw, 420px); padding: 6px 10px; line-height: 1.35; }
+body.compact #charBadge { display: none; }
+body.compact #safeChip { top: 62px; bottom: auto; left: 10px; font-size: 12px; padding: 3px 8px; }
+body.compact #callout { font-size: 30px; top: 44%; }
+body.compact #prompt { font-size: 13px; padding: 4px 8px; }
+body.compact #waypoint .wd { font-size: 12px; } body.compact #waypoint .wt { display: none; }
+body.compact .pop { font-size: 20px; } body.compact .pop.bonus { font-size: 24px; }
+body.compact #minimap { top: 62px; width: min(200px, 32vw); }
+body.compact .card { padding: 14px 18px; }
+body.compact .card h2 { font-size: 26px; margin: 2px 0 8px; }
+body.compact .lead { font-size: 16px; margin: 4px 0 10px; }
+body.compact .btnRow { margin-top: 10px; }
+body.compact #endCandles svg { width: 34px; height: 58px; }
+body.compact .statBox b { font-size: 18px; }
+body.compact .badge b { font-size: 15px; }
+#introHelp { margin-top: 12px; text-align: start; }
+#introHelp summary { cursor: pointer; font-weight: 800; color: var(--muted); padding: 6px 0; text-align: center; }
+#introHelp .ctlHelp { margin-top: 6px; }
+.btnRow.sticky { position: sticky; bottom: calc(-1 * clamp(14px, 4vw, 34px)); margin-bottom: calc(-1 * clamp(14px, 4vw, 34px)); padding: 10px 0 clamp(12px, 3vw, 26px); background: linear-gradient(rgba(228,214,180,0), var(--stone2) 35%); }
+body.compact .ctlBtn { width: 62px; height: 62px; font-size: 11px; } body.compact .ctlBtn.big { width: 90px; height: 90px; font-size: 13px; }
+@media (orientation: portrait) { body.compact #objectives { max-width: 58vw; } body.compact #info { width: 64vw; bottom: 12px; right: auto; left: 50%; } body.compact #toast { max-width: 86vw; }
+  body.compact #controls { flex-direction: column; align-items: flex-end; } }

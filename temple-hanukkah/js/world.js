@@ -6,6 +6,7 @@ import * as M from './models.js';
 // collision half-extent per solid map char (meters, cell is 2x2)
 const EXTENT = { '#': 1, X: 1, A: 1, B: 0.92, H: 0.75, P: 0.62, I: 0.6, J: 0.33, M: 0.8, T: 0.92, t: 0.7 };
 const BLOCKS_VISION = new Set(['#', 'X', 'A', 'B', 'H', 'P']);
+const ROUND = new Set(['P', 'I', 'J', 'M', 't']);
 const WALL_H = 4.6;
 
 export const cx = (c) => c * CELL + CELL / 2;
@@ -213,6 +214,14 @@ export class World {
         if (!ch) continue;
         const e = EXTENT[ch] ?? 1;
         const bx = cx(c), bz = cx(r);
+        if (ROUND.has(ch)) {
+          const dx = x - bx, dz = z - bz, d = Math.hypot(dx, dz), min = e + rad;
+          if (d < min) {
+            if (d > 1e-4) { x = bx + dx / d * min; z = bz + dz / d * min; }
+            else x = bx + min;
+          }
+          continue;
+        }
         const px = Math.max(bx - e, Math.min(x, bx + e));
         const pz = Math.max(bz - e, Math.min(z, bz + e));
         let dx = x - px, dz = z - pz;

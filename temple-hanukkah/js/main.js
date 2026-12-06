@@ -7,7 +7,7 @@ import { Game } from './game.js';
 import { UI } from './ui.js';
 import { Net } from './net.js';
 import { FX } from './fx.js';
-import { input, initInput, resetInput } from './input.js';
+import { input, initInput, resetInput, showJoystick } from './input.js';
 import { initAudio, setSound, soundOn, stopDrone, sfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
@@ -41,6 +41,8 @@ class App {
     this.team = { score: 0, spits: 0, vessels: 0, candles: {} };
     this.inGame = false;
     this.markers = store.get().markers !== false;
+    this.updateCompact();
+    window.addEventListener('resize', () => this.updateCompact());
     initInput(this.E.renderer.domElement);
     this.bindMenus();
     document.addEventListener('visibilitychange', () => { if (document.hidden && this.inGame && !this.isMulti && !this.game.paused) this.togglePause(true); });
@@ -111,7 +113,7 @@ class App {
     const frame = (now) => {
       const dt = Math.min(0.05, (now - last) / 1000);
       last = now;
-      if (this.inGame) this.game.update(dt);
+      if (this.inGame) { this.game.update(dt); this.adaptResolution(dt); }
       else if (this.backdrop) {
         this.bdT += dt;
         this.backdrop.update(this.bdT);
@@ -127,11 +129,59 @@ class App {
     requestAnimationFrame(frame);
   }
 
+  // phones and small windows get a lighter HUD
+  updateCompact() {
+    const touch = window.matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
+    const compact = touch || window.innerHeight < 560 || window.innerWidth < 760;
+    document.body.classList.toggle('compact', compact);
+    document.body.classList.toggle('touch', touch);
+    this.compact = compact;
+  }
+
+  goFullscreen(force) {
+    const el = document.documentElement;
+    const fs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fs && !force) return;
+    if (!this.ui.isTouch && !force) return;
+    const req = el.requestFullscreen || el.webkitRequestFullscreen;
+    if (!req) return;
+    try {
+      const p = req.call(el, { navigationUI: 'hide' });
+      if (p && p.then) p.then(() => { try { screen.orientation.lock('landscape').catch(() => {}); } catch (e) { /* ignore */ } }).catch(() => {});
+    } catch (e) { /* not allowed here */ }
+  }
+
+  toggleFullscreen() {
+    const fs = document.fullscreenElement || document.webkitFullscreenElement;
+    if (fs) { const ex = document.exitFullscreen || document.webkitExitFullscreen; if (ex) ex.call(document); }
+    else this.goFullscreen(true);
+  }
+
+  // keep the frame rate up on slower phones by lowering the render resolution
+  adaptResolution(dt) {
+    if (!this.inGame || this.game.paused) return;
+    this.frameAcc = (this.frameAcc || 0) + dt; this.frameN = (this.frameN || 0) + 1;
+    if (this.frameAcc < 2) return;
+    const avg = this.frameAcc / this.frameN;
+    this.frameAcc = 0; this.frameN = 0;
+    const max = Math.min(window.devicePixelRatio || 1, 1.6);
+    let pr = this.E.renderer.getPixelRatio();
+    if (avg > 0.028 && pr > 0.75) pr = Math.max(0.75, pr - 0.2);
+    else if (avg < 0.018 && pr < max) pr = Math.min(max, pr + 0.1);
+    else return;
+    this.E.renderer.setPixelRatio(pr);
+    this.E.renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+
   // ------------------------------------------------ menus
   bindMenus() {
     document.addEventListener('click', (e) => {
       const b = e.target.closest('[data-go]');
-      if (b) { initAudio(); sfx.click(); this.go(b.dataset.go); }
+      if (b) {
+        initAudio(); sfx.click();
+        if (b.dataset.go === 'new' || b.dataset.go === 'invited') this.goFullscreen();
+        this.go(b.dataset.go);
+      }
     });
     document.querySelectorAll('.soundToggle').forEach((b) => b.addEventListener('click', () => {
       initAudio(); setSound(!soundOn()); this.refreshSoundLabels();
@@ -147,7 +197,8 @@ class App {
     $('joinGo').addEventListener('click', () => { initAudio(); this.joinGame(); });
     $('joinCode').addEventListener('keydown', (e) => { if (e.key === 'Enter') this.joinGame(); });
     $('joinCode').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, '').slice(0, 4); });
-    $('introGo').addEventListener('click', () => { sfx.click(); this.beginPlay(); });
+    $('introGo').addEventListener('click', () => { sfx.click(); this.goFullscreen(); this.beginPlay(); });
+    $('fsToggle').addEventListener('click', () => this.toggleFullscreen());
     $('endNext').addEventListener('click', () => { sfx.click(); this.nextNight(); });
     $('pauseResume').addEventListener('click', () => this.togglePause(false));
     $('pauseQuit').addEventListener('click', () => this.quitToTitle());
@@ -414,6 +465,7 @@ class App {
       ? [['ג\'ויסטיק בצד שמאל', 'הליכה (עד הסוף = ריצה)'], ['גרירה בצד ימין', 'סיבוב המצלמה'], ['כפתור הפעולה', 'לחיצה ארוכה ליד פסל'], ['סביבון', 'זורקים כדי להסיח את דעת החיילים'], [ch.ability.name, ch.ability.desc], ['הסרגל למעלה', 'אפשר ללחוץ על כל פעולה שכתובה בו']]
       : [['WASD / חיצים', 'הליכה'], ['Shift', 'ריצה (רועשת)'], ['E / רווח', 'פעולה (להחזיק ליד פסל)'], ['Q', 'זריקת סביבון'], ['F', `${ch.ability.name}: ${ch.ability.desc}`], ['גרירה בעכבר', 'סיבוב המצלמה'], ['הסרגל למעלה', 'אפשר גם ללחוץ עליו בעכבר']];
     $('introCtl').innerHTML = rows.map(([k, v]) => `<div><kbd>${esc(k)}</kbd><span>${esc(v)}</span></div>`).join('');
+    $('introHelp').open = !this.compact;
     const guest = this.mode === 'guest';
     $('introGo').classList.toggle('hidden', guest);
     $('introWait').textContent = guest ? 'מחכים שהמארח יתחיל...' : (this.isMulti ? 'כולם יוצאים לדרך יחד כשהמארח לוחץ.' : '');
@@ -435,6 +487,7 @@ class App {
       if (!this.inGame) return;
       this.game.paused = false;
       input.enabled = true;
+      if (this.ui.isTouch) showJoystick(true);
     });
     if (this.ui.isTouch && window.innerHeight > window.innerWidth * 1.2 && this.night === 1) setTimeout(() => this.ui.toast('טיפ: נוח יותר לשחק כשהטלפון לרוחב', 4), 6500);
   }
@@ -449,16 +502,19 @@ class App {
       this.ui.show('sc-pause');
       if (!this.isMulti) this.game.paused = true;
       input.enabled = false;
+      showJoystick(false);
     } else {
       this.ui.hideScreens();
       this.game.paused = false;
       input.enabled = true;
+      if (this.ui.isTouch) showJoystick(true);
     }
   }
 
   onNightComplete(stats) {
     input.enabled = false;
     resetInput();
+    showJoystick(false);
     if (this.mode === 'guest') return;
     const prog = store.get();
     prog.maxNight = Math.max(prog.maxNight || 1, Math.min(8, stats.n + 1));
@@ -505,6 +561,7 @@ class App {
   endGame() {
     this.inGame = false;
     input.enabled = false;
+    showJoystick(false);
     stopDrone();
     this.game.cleanup();
     this.ui.hideHUD();

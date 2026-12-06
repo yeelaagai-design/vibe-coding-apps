@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#0b1028">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="המקדש">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
 <title>מטהרים את המקדש</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -19,7 +25,7 @@
   <div id="hudHead">
     <div id="keybar"></div>
     <div id="hudTop">
-      <div id="objectives" class="panel"><div id="nightTitle"></div><ul id="objList"></ul><div id="nightCandles"></div></div>
+      <div id="objectives" class="panel"><div id="nightTitle"></div><span id="objSum"></span><ul id="objList"></ul><div id="nightCandles"></div></div>
       <div id="stats" class="panel">
         <div class="stat"><span class="lbl">ניקוד</span><b id="score">0</b></div>
         <div class="stat"><span class="lbl">שפודים</span><span id="spits"></span></div>
@@ -132,9 +138,9 @@
     <p class="kicker" id="introKicker"></p>
     <h2 id="introTitle"></h2>
     <p id="introGoal" class="lead"></p>
-    <div id="introCtl" class="ctlHelp"></div>
     <div class="btnRow"><button class="btn gold" id="introGo">יוצאים!</button></div>
     <p id="introWait" class="small"></p>
+    <details id="introHelp"><summary>איך שולטים במשחק?</summary><div id="introCtl" class="ctlHelp"></div></details>
   </div>
 </section>
 
@@ -146,7 +152,7 @@
     <div id="endStats"></div>
     <div id="endBadges"></div>
     <div id="quiz"></div>
-    <div class="btnRow"><button class="btn gold hidden" id="endNext">ללילה הבא</button></div>
+    <div class="btnRow sticky"><button class="btn gold hidden" id="endNext">ללילה הבא</button></div>
     <p id="endWait" class="small"></p>
   </div>
 </section>
@@ -169,6 +175,7 @@
       <button class="btn gold" id="pauseResume">ממשיכים</button>
       <button class="btn soundToggle">סאונד: פועל</button>
       <button class="btn" id="markerToggle">סימון היעד הבא: פועל</button>
+      <button class="btn" id="fsToggle">מסך מלא</button>
       <button class="btn" id="pauseQuit">יציאה לתפריט</button>
     </div>
   </div>

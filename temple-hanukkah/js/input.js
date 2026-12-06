@@ -84,6 +84,22 @@ function bindButton(id, down, up) {
   el.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
+// floating joystick: it rests in the corner, jumps under the thumb and follows it
+const JOY_R = 70;
+function joyRest() {
+  if (!joyBase) return;
+  joyBase.classList.add('idle');
+  joyBase.style.left = (JOY_R + 46) + 'px';
+  joyBase.style.top = (window.innerHeight - JOY_R - 40) + 'px';
+  joyKnob.style.transform = 'translate(-50%,-50%)';
+}
+export function showJoystick(on) {
+  if (!joyBase) return;
+  joyBase.style.display = on ? 'block' : 'none';
+  if (on && joyId === null) joyRest();
+}
+window.addEventListener('resize', () => { if (joyId === null) joyRest(); });
+
 function onTouchStart(e) {
   if (!input.enabled) return;
   e.preventDefault();
@@ -91,6 +107,7 @@ function onTouchStart(e) {
     if (t.clientX < window.innerWidth * 0.5 && joyId === null) {
       joyId = t.identifier; joyOX = t.clientX; joyOY = t.clientY;
       joyBase.style.display = 'block';
+      joyBase.classList.remove('idle');
       joyBase.style.left = joyOX + 'px'; joyBase.style.top = joyOY + 'px';
       joyKnob.style.transform = 'translate(-50%,-50%)';
     } else if (camId === null) {
@@ -104,12 +121,22 @@ function onTouchMove(e) {
   e.preventDefault();
   for (const t of e.changedTouches) {
     if (t.identifier === joyId) {
-      const R = 60;
+      const R = JOY_R;
       let dx = t.clientX - joyOX, dy = t.clientY - joyOY;
-      const d = Math.hypot(dx, dy);
-      if (d > R) { dx = dx / d * R; dy = dy / d * R; }
-      input.mx = dx / R; input.my = -dy / R;
-      input.run = d > R * 0.92;
+      let d = Math.hypot(dx, dy);
+      // the base follows a thumb that slides too far, so turning around is easy
+      if (d > R * 1.35) {
+        const k = (d - R) / d;
+        joyOX += dx * k; joyOY += dy * k;
+        joyBase.style.left = joyOX + 'px'; joyBase.style.top = joyOY + 'px';
+        dx = t.clientX - joyOX; dy = t.clientY - joyOY; d = Math.hypot(dx, dy);
+      }
+      if (d > R) { dx = dx / d * R; dy = dy / d * R; d = R; }
+      const push = d / R;
+      // dead zone, then a gentle walk that reaches full speed at about two thirds
+      const m = push < 0.14 ? 0 : 0.5 + 0.5 * Math.min(1, (push - 0.14) / 0.52);
+      input.mx = d ? (dx / d) * m : 0; input.my = d ? (-dy / d) * m : 0;
+      input.run = false;
       joyKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
     } else if (t.identifier === camId) {
       input.camDX += (t.clientX - camLX) * 0.008;
@@ -123,7 +150,7 @@ function onTouchEnd(e) {
   for (const t of e.changedTouches) {
     if (t.identifier === joyId) {
       joyId = null; input.mx = 0; input.my = 0; input.run = false;
-      joyBase.style.display = 'none';
+      joyRest();
     } else if (t.identifier === camId) camId = null;
   }
 }
@@ -150,6 +177,6 @@ export function resetInput() {
   keys.clear();
   input.mx = input.my = 0; input.run = false; input.action = false; input.btnAction = false; input.camReset = false;
   joyId = camId = null;
-  if (joyBase) joyBase.style.display = 'none';
+  if (joyBase) { joyBase.style.display = 'none'; joyRest(); }
   consumeEdges();
 }
