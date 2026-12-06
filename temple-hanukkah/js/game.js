@@ -7,7 +7,8 @@ import * as M from './models.js';
 import { input, pollKeyboard, consumeEdges, showJoystick } from './input.js';
 import { sfx, startDrone } from './audio.js';
 
-const STATE_CODE = { patrol: 0, suspicious: 1, investigate: 2, chase: 3, back: 4, frozen: 5, look: 6 };
+const STATE_CODE = { patrol: 0, suspicious: 1, investigate: 2, chase: 3, back: 4, frozen: 5, look: 6, spin: 7 };
+const SPIN_TIME = { family: 6, maccabi: 4 };
 const CODE_STATE = Object.fromEntries(Object.entries(STATE_CODE).map(([k, v]) => [v, k]));
 const CONE_N = 14;
 const HEAVY = new Set(['stone', 'curtain', 'jar']);
@@ -165,7 +166,8 @@ export class Game {
     const obj = M.makeGuard();
     const [c, r] = gd.path[0];
     const g = {
-      i, obj, x: cx(c), z: cx(r), ry: 0, tx: cx(c), tz: cx(r), try: 0,
+      i, obj, x: cx(c), z: cx(r), ry: gd.face || 0, tx: cx(c), tz: cx(r), try: gd.face || 0,
+      face: gd.face, sentry: !!gd.sentry, blindT: 0,
       waypoints: gd.path.map((p) => p.slice()), loop: [], li: 0,
       path: null, pi: 0, state: 'patrol', susp: 0, stateT: 0, frozenT: 0,
       target: null, lastSeen: null, repathT: 0, speed: 0, lookT: 0,
@@ -247,7 +249,7 @@ export class Game {
     me.abilityCd = Math.max(0, me.abilityCd - dt);
     me.abilityT = Math.max(0, me.abilityT - dt);
     me.dashT = Math.max(0, me.dashT - dt);
-    me.invuln = Math.max(0, me.invuln - dt);
+    if (!this.isHost) me.invuln = Math.max(0, me.invuln - dt); // the host ticks it in updateHost
     if (me.moving) {
       let sp = (me.running ? PLAYER_SPEED.run : PLAYER_SPEED.walk) * ch.speed * Math.min(1, mag);
       if (me.dashT > 0) sp *= 1.6;
@@ -288,6 +290,27 @@ export class Game {
       }
     }
     this.tutorial();
+    this.hints();
+  }
+
+  // one-time tips the first time a player meets a sentry or a heavy stone
+  hints() {
+    const me = this.me;
+    if (!this.hintSentry) {
+      const s = this.guards.find((g) => g.sentry && Math.hypot(g.x - me.x, g.z - me.z) < 13);
+      if (s) {
+        this.hintSentry = true;
+        this.ui.callout('שומר קבוע!', 'red');
+        setTimeout(() => this.ui.toast(this.ui.isTouch ? 'זורקים סביבון לכיוונו (כפתור הסביבון): הוא ילך אליו ויתהפנט לכמה שניות' : 'זורקים סביבון (Q) לכיוונו: הוא ילך אליו ויתהפנט לכמה שניות', 6), 1200);
+      }
+    }
+    if (!this.hintBlock) {
+      const b = this.world.entities.find((e) => e.type === 'block' && Math.hypot(e.x - me.x, e.z - me.z) < 7);
+      if (b) {
+        this.hintBlock = true;
+        this.ui.toast(me.ch.id === 'yehuda' ? 'אבן כבדה! יהודה יכול להזיז אותה ולפתוח קיצור דרך' : 'את האבן המסומנת רק יהודה יכול להזיז', 4.5);
+      }
+    }
   }
 
   // nearest thing the action button would use
@@ -305,7 +328,9 @@ export class Game {
         range = 2.4; kind = this.prog.spit ? 'press' : 'none'; label = this.prog.spit ? 'להרכיב את המנורה' : 'צריך את השפוד השביעי';
       } else if (e.type === 'stand' && this.nightData.finale && !this.prog.lit) {
         const has = me.carrying.includes('jar');
-        range = 2.4; kind = has ? 'press' : 'none'; label = has ? 'להדליק את המנורה' : 'צריך פך שמן טהור';
+        const pure = this.prog.idols >= this.totals.idols;
+        range = 2.4; kind = has && pure ? 'press' : 'none';
+        label = !pure ? 'קודם מטהרים את כל הפסלים' : (has ? 'להדליק את המנורה' : 'צריך פך שמן טהור');
       } else continue;
       const d = Math.hypot(e.x - me.x, e.z - me.z);
       if (d < range && d < bd) { bd = d; best = { e, label, kind }; }
@@ -462,10 +487,17 @@ export class Game {
         if (this.nightData.n === 7 && this.prog.spit && !this.prog.menorahBuilt) { this.addScore(POINTS.menorah); this.emit({ e: 'menorah', pid }); }
         break;
       case 'light':
-        if (this.nightData.finale && p.carrying.includes('jar') && !this.prog.lit) { this.addScore(POINTS.menorah); this.emit({ e: 'light', pid }); }
+        if (this.nightData.finale && p.carrying.includes('jar') && !this.prog.lit) {
+          if (this.prog.idols < this.totals.idols) { this.sendToast(pid, 'קודם מטהרים את כל הפסלים'); break; }
+          this.addScore(POINTS.menorah); this.emit({ e: 'light', pid });
+        }
         break;
       case 'dreidel':
-        if (p.dreidels > 0) { this.emit({ e: 'dreidel', pid, x: a.x, z: a.z }); this.addNoise(a.x, a.z, 11, 4.5); }
+        if (p.dreidels > 0) {
+          this.emit({ e: 'dreidel', pid, x: a.x, z: a.z }); this.addNoise(a.x, a.z, 18, 4.5);
+          const heard = this.guards.some((g) => g.state !== 'chase' && Math.hypot(g.x - a.x, g.z - a.z) < 18);
+          if (!heard) setTimeout(() => this.sendToast(pid, 'אף חייל לא שמע את הסביבון. זורקים קרוב יותר אליהם'), 900);
+        }
         break;
       case 'ability': {
         const ab = p.ch.ability;
@@ -600,6 +632,9 @@ export class Game {
           w.solid[e.r][e.c] = 'B';
           e.obj.position.set(e.x, e.obj.position.y, e.z);
           sfx.throw();
+          this.fx.burst(e.x, 0.3, e.z, { n: 16, color: 0xb8a380, puff: true, speed: 2.5, up: 1.2 });
+          if (mine) this.ui.callout('המעבר נפתח!', 'gold');
+          if (this.isHost) for (const g of this.guards) this.buildPatrol(g);
         }
         break;
       case 'menorah':
@@ -636,9 +671,10 @@ export class Game {
         if (p) {
           p.carrying.slice().forEach((k) => this.uncarry(p, k));
           if (mine) {
-            p.x = ev.x; p.z = ev.z; p.invuln = 3;
+            p.x = ev.x; p.z = ev.z; p.invuln = 4;
             this.ui.flash();
             this.ui.toast('נתפסת! חוזרים לנקודת הביקורת', 3);
+            if (ev.sentry) this.ui.toast('השומר הקבוע לא זז ממקומו: עוקפים אותו או זורקים סביבון לכיוונו', 4.5);
             this.camYaw = p.ry;
           } else this.ui.toast(`${who} נתפס וחזר לנקודת הביקורת`, 2.5);
           if (ev.drop) ev.drop.forEach((d) => this.respawnCarry(d));
@@ -821,17 +857,19 @@ export class Game {
     // ---- perception
     const fx = Math.sin(g.ry), fz = Math.cos(g.ry);
     let seen = null, rate = 0;
+    g.blindT = Math.max(0, g.blindT - dt);
+    const vis = this.visionOf(g);
     for (const p of this.players.values()) {
-      if (p.invuln > 0 || p.hiddenT > 0) continue;
+      if (p.invuln > 0 || p.hiddenT > 0 || g.blindT > 0) continue;
       if (w.zoneAt(p.x, p.z)) continue;
       const dx = p.x - g.x, dz = p.z - g.z;
       const d = Math.hypot(dx, dz);
       if (d < 0.95 && g.state === 'chase') { this.catchPlayer(g, p); return; }
-      if (d < D.vision) {
+      if (d < vis.range) {
         const cosA = (dx * fx + dz * fz) / (d || 1);
-        const inCone = cosA > Math.cos(D.fov) || d < 1.3;
+        const inCone = cosA > Math.cos(vis.fov) || d < (g.state === 'spin' ? 0.9 : 1.3);
         if (inCone && w.lineOfSight(g.x, g.z, p.x, p.z)) {
-          let r = D.detect * (1.15 - d / D.vision);
+          let r = D.detect * (1.15 - d / vis.range);
           if (d < 2.5) r *= 2.5;
           if (p.running) r *= 1.4;
           if (p.shadowT > 0) r *= 0.2;
@@ -881,10 +919,10 @@ export class Game {
       g.state = 'chase'; g.repathT = 0; g.lostT = 0;
     } else if (seen && g.susp > 0.3) {
       if (g.state !== 'suspicious') { g.state = 'suspicious'; g.stateT = 0; }
-    } else if (g.heard && !(g.inv && Math.hypot(g.heard.x - g.inv.x, g.heard.z - g.inv.z) < 3 && (g.state === 'investigate' || g.state === 'look'))) {
+    } else if (g.heard && !(g.inv && Math.hypot(g.heard.x - g.inv.x, g.heard.z - g.inv.z) < 3 && (g.state === 'investigate' || g.state === 'look' || g.state === 'spin'))) {
       const h = g.heard; g.heard = null;
       const cell = w.nearestOpen(cellOf(h.x), cellOf(h.z), true);
-      if (this.pathTo(g, cell)) { g.state = 'investigate'; g.stateT = 0; g.inv = { x: h.x, z: h.z }; if (h.dreidel) this.stats.dreidelHits++; }
+      if (this.pathTo(g, cell)) { g.state = 'investigate'; g.stateT = 0; g.inv = { x: h.x, z: h.z, dreidel: !!h.dreidel }; if (h.dreidel) this.stats.dreidelHits++; }
     } else if (g.state === 'suspicious' && g.susp < 0.08) {
       g.state = 'back'; this.pathTo(g, g.loop[g.li]);
     }
@@ -902,12 +940,19 @@ export class Game {
       g.ry += Math.sin(g.stateT * 2.2) * dt * 2.2;
       if (g.stateT > 3) { g.state = 'back'; this.pathTo(g, g.loop[g.li]); }
     }
+    if (g.state === 'spin') {
+      // hypnotised by the spinning dreidel
+      speed = 0;
+      if (g.inv) g.ry = lerpAngle(g.ry, Math.atan2(g.inv.x - g.x, g.inv.z - g.z), Math.min(1, dt * 5));
+      if (g.stateT > (SPIN_TIME[this.cfg.difficulty] || 6)) { g.state = 'back'; g.inv = null; this.pathTo(g, g.loop[g.li]); }
+    }
     if (speed > 0) {
       if (!g.path || g.pi >= g.path.length) {
-        if (g.state === 'investigate') { g.state = 'look'; g.stateT = 0; speed = 0; }
+        if (g.state === 'investigate') { g.state = g.inv && g.inv.dreidel ? 'spin' : 'look'; g.stateT = 0; speed = 0; }
         else if (g.state === 'back' || g.state === 'patrol') {
           g.state = 'patrol';
           if (g.loop.length > 1) { g.li = (g.li + 1) % g.loop.length; this.pathTo(g, g.loop[g.li]); }
+          else if (g.face !== undefined) { speed = 0; g.ry = lerpAngle(g.ry, g.face + Math.sin(this.time * 0.5) * 0.35, Math.min(1, dt * 2)); }
           else { speed = 0; g.ry += dt * 0.7; }
         }
       }
@@ -938,10 +983,10 @@ export class Game {
     const drop = this.world.entities.filter((e) => e.carriedBy === p.id).map((e) => ({ id: e.id }));
     const cp = this.checkpoint;
     const [x, z] = this.world.collide(cp.x, cp.z, 0.4);
-    this.emit({ e: 'caught', pid: p.id, x, z, drop });
+    this.emit({ e: 'caught', pid: p.id, x, z, drop, sentry: g.sentry ? 1 : 0 });
     if (!p.isLocal) { p.x = x; p.z = z; p.tx = x; p.tz = z; }
-    p.invuln = 3;
-    g.state = 'back'; g.susp = 0; g.lastSeen = null;
+    p.invuln = 4;
+    g.state = 'back'; g.susp = 0; g.lastSeen = null; g.blindT = 6;
     this.pathTo(g, g.loop[g.li]);
   }
 
@@ -996,7 +1041,7 @@ export class Game {
       const t = near(w.entities.filter((e) => e.type === 'target' && e.kind === carried));
       if (t) return { x: t.x, z: t.z, label: LBL.target };
     }
-    if (this.nightData.finale && me.carrying.includes('jar') && w.menorahPos) return { x: w.menorahPos.x, z: w.menorahPos.z, y: 3, label: 'להדליק' };
+    if (this.nightData.finale && me.carrying.includes('jar') && w.menorahPos && pr.idols >= this.totals.idols) return { x: w.menorahPos.x, z: w.menorahPos.z, y: 3, label: 'להדליק' };
     if (pr.exitOpen && w.exits.length) { const x = near(w.exits); return { x: x.x, z: x.z, y: 3, label: LBL.exit }; }
     const cands = [...alive('idol'), ...alive('spit'), ...w.entities.filter((e) => e.type === 'post' && !e.fixed)];
     if (me.carrying.length < me.ch.carry) cands.push(...alive('carry'));
@@ -1048,6 +1093,7 @@ export class Game {
       if (this.finale) icon.visible = false;
       else if (g.state === 'chase') { icon.visible = true; icon.material.map = M.TEX.ex; }
       else if (g.state === 'frozen') { icon.visible = true; icon.material.map = M.TEX.talk; }
+      else if (g.state === 'spin') { icon.visible = true; icon.material.map = M.TEX.spin; }
       else if (g.state === 'suspicious' || g.state === 'investigate' || g.state === 'look') { icon.visible = true; icon.material.map = M.TEX.q; }
       else icon.visible = false;
       if (g.shownState !== g.state) {
@@ -1103,19 +1149,26 @@ export class Game {
     this.ui.frame(this);
   }
 
+  visionOf(g) {
+    const D = this.diff;
+    if (g.state === 'spin') return { range: D.vision * 0.28, fov: 0.32 };
+    return { range: D.vision, fov: D.fov };
+  }
+
   updateCone(g) {
-    const w = this.world, D = this.diff;
+    const w = this.world;
+    const vis = this.visionOf(g);
     const pos = g.cone.geometry.attributes.position;
     pos.setXYZ(0, g.x, 0.07, g.z);
     for (let k = 0; k <= CONE_N; k++) {
-      const a = g.ry - D.fov + (2 * D.fov * k) / CONE_N;
+      const a = g.ry - vis.fov + (2 * vis.fov * k) / CONE_N;
       const dx = Math.sin(a), dz = Math.cos(a);
-      const len = w.rayLength(g.x, g.z, dx, dz, D.vision, 0.4);
+      const len = w.rayLength(g.x, g.z, dx, dz, vis.range, 0.4);
       pos.setXYZ(k + 1, g.x + dx * len, 0.07, g.z + dz * len);
     }
     pos.needsUpdate = true;
     g.cone.geometry.computeBoundingSphere();
-    const col = g.state === 'chase' ? 0xff3b2f : (g.state === 'frozen' ? 0x7fd4ff : (g.susp > 0.2 || g.state === 'investigate' || g.state === 'look') ? 0xff9a2f : 0xffe27a);
+    const col = g.state === 'chase' ? 0xff3b2f : ((g.state === 'frozen' || g.state === 'spin') ? 0x7fd4ff : (g.susp > 0.2 || g.state === 'investigate' || g.state === 'look') ? 0xff9a2f : 0xffe27a);
     g.cone.material.color.setHex(col);
     g.cone.material.opacity = g.state === 'frozen' ? 0.1 : 0.18 + Math.min(0.25, g.susp * 0.25);
   }

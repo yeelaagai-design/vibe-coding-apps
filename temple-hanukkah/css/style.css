@@ -318,3 +318,16 @@ body.compact .badge b { font-size: 15px; }
 body.compact .ctlBtn { width: 62px; height: 62px; font-size: 11px; } body.compact .ctlBtn.big { width: 90px; height: 90px; font-size: 13px; }
 @media (orientation: portrait) { body.compact #objectives { max-width: 58vw; } body.compact #info { width: 64vw; bottom: 12px; right: auto; left: 50%; } body.compact #toast { max-width: 86vw; }
   body.compact #controls { flex-direction: column; align-items: flex-end; } }
+
+/* desktop: the top bar is clickable and the keys work, so the round touch buttons are not needed */
+body:not(.touch) #controls { display: none; }
+body:not(.touch) #info { bottom: 28px; }
+@media (max-width: 980px) and (pointer: fine) { .kc[data-k="cam"], .kc[data-k="pause"] { display: none; } }
+
+#hanukkiah { margin-top: 14px; width: min(340px, 100%); }
+#hanukkiah svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 0 14px rgba(255,180,70,0.35)); }
+#hanukkiah p { margin: 4px 0 0; font-weight: 700; color: var(--gold2); font-size: 15px; }
+#hanukkiah .fl { transform-box: fill-box; transform-origin: 50% 100%; animation: flick 0.22s infinite alternate; }
+#hanukkiah .fresh { animation: freshCandle 1.6s ease-out 0.4s both; }
+@keyframes freshCandle { 0% { opacity: 0; transform: translateY(-14px); } 60% { opacity: 1; } 100% { transform: none; } }
+@media (max-height: 500px) { #hanukkiah { width: 230px; margin-top: 6px; } #hanukkiah p { font-size: 13px; } .titleBox h1 { font-size: 46px; margin: 2px 0 6px; } .titleBox .lead { font-size: 15px; margin: 4px 0 8px; } .titleBox .btnCol { margin-top: 8px; gap: 8px; } }

@@ -58,6 +58,7 @@ export class UI {
   }
   hideHUD() {
     $('hud').classList.add('hidden');
+    this.clearMessages();
     this.setDanger(0, 0);
     $('prompt').classList.remove('on');
     $('waypoint').classList.remove('on');
@@ -158,12 +159,41 @@ export class UI {
     $('prompt').style.setProperty('--p', v);
   }
 
-  toast(text, secs = 2.5) {
-    const t = $('toast');
-    t.textContent = text;
-    t.classList.add('on');
-    clearTimeout(this.toastT);
-    this.toastT = setTimeout(() => t.classList.remove('on'), secs * 1000);
+  // toasts and info cards share one queue: one message on screen at a time,
+  // and nothing new appears while a big callout is playing
+  toast(text, secs = 2.5) { this.enqueue({ el: 'toast', text, secs }); }
+
+  enqueue(m) {
+    this.queue = this.queue || [];
+    if (this.current && this.current.text === m.text) return;
+    if (this.queue.some((q) => q.text === m.text)) return;
+    this.queue.push(m);
+    if (this.queue.length > 3) this.queue.splice(this.queue.findIndex((q) => q.el === 'toast'), 1);
+    this.pump();
+  }
+
+  pump() {
+    clearTimeout(this.pumpT);
+    if (this.current) return;
+    const wait = (this.calloutUntil || 0) - performance.now();
+    if (wait > 0) { this.pumpT = setTimeout(() => this.pump(), wait + 30); return; }
+    const m = this.queue && this.queue.shift();
+    if (!m) return;
+    this.current = m;
+    const el = $(m.el);
+    el.textContent = m.text;
+    el.classList.add('on');
+    this.msgT = setTimeout(() => {
+      el.classList.remove('on');
+      this.current = null;
+      this.pumpT = setTimeout(() => this.pump(), 250);
+    }, m.secs * 1000);
+  }
+
+  clearMessages() {
+    this.queue = []; this.current = null;
+    clearTimeout(this.msgT); clearTimeout(this.pumpT);
+    $('toast').classList.remove('on'); $('info').classList.remove('on');
   }
 
   // big gamer-style announcement in the middle of the screen
@@ -173,17 +203,12 @@ export class UI {
     c.textContent = text;
     void c.offsetWidth;
     c.className = 'on ' + cls;
+    this.calloutUntil = performance.now() + 1500;
     clearTimeout(this.callT);
     this.callT = setTimeout(() => { c.className = ''; }, 1900);
   }
 
-  info(text) {
-    const t = $('info');
-    t.textContent = text;
-    t.classList.add('on');
-    clearTimeout(this.infoT);
-    this.infoT = setTimeout(() => t.classList.remove('on'), 5500);
-  }
+  info(text) { this.enqueue({ el: 'info', text, secs: 4.8 }); }
 
   flash() {
     const f = $('flash');
@@ -245,7 +270,7 @@ export class UI {
     // ---- key bar
     const t = game.curTarget;
     const act = t && t.kind !== 'none';
-    this.chip('act', act ? 'hot' : (t ? 'off' : (this.isTouch ? 'gone' : '')), t ? (t.kind === 'hold' ? `להחזיק: ${t.label}` : t.label) : 'פעולה');
+    this.chip('act', act ? 'hot' : (t ? 'off' : (this.isTouch ? 'gone' : '')), t && t.kind === 'hold' ? 'להחזיק' : 'פעולה');
     const near = game.dangerNear;
     this.chip('dreidel', me.dreidels <= 0 ? 'off' : (near >= 1 ? 'hot' : ''), undefined, me.dreidels);
     const ab = me.ch.ability;

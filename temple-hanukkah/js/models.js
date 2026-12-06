@@ -82,6 +82,7 @@ export function initTextures() {
   TEX.q = icon('?', '#ffd54a');
   TEX.ex = icon('!', '#ff5a4a');
   TEX.talk = icon('...', '#9fe3ff');
+  TEX.spin = icon('נ', '#8fb8ff');
 }
 
 export function sprite(tex, size, color = 0xffffff, additive = true) {
@@ -406,8 +407,15 @@ export function makeGatePost() {
   return g;
 }
 
+// a heavy stone only Yehuda can push: marked with a glowing gold band
 export function makeBlock() {
-  return mesh(new THREE.BoxGeometry(1.8, 1.4, 1.8), mat('#9a8d74'), 0, 0.7, 0);
+  const g = new THREE.Group();
+  g.add(mesh(new THREE.BoxGeometry(1.8, 1.4, 1.8), mat('#a39477'), 0, 0.7, 0));
+  g.add(mesh(new THREE.BoxGeometry(1.86, 0.14, 1.86), mat('#e8b84a', { emissive: '#7a4f10' }), 0, 0.95, 0));
+  const hand = mesh(new THREE.BoxGeometry(0.5, 0.5, 0.04), new THREE.MeshBasicMaterial({ color: 0xffd36a }), 0, 0.5, 0.92);
+  g.add(hand);
+  const hand2 = hand.clone(); hand2.position.z = -0.92; g.add(hand2);
+  return g;
 }
 
 export function makeDoor() {

@@ -50,6 +50,7 @@ class App {
     this.loop();
     $('loading').classList.add('hidden');
     const join = new URLSearchParams(location.search).get('join');
+    this.renderHanukkiah();
     if (join && /^\d{4}$/.test(join)) { $('joinCode').value = join; this.go('invited'); }
     else this.ui.show('sc-title');
   }
@@ -127,6 +128,29 @@ class App {
       requestAnimationFrame(frame);
     };
     requestAnimationFrame(frame);
+  }
+
+  // the title screen hanukkiah: one candle for every night completed, lit from the right
+  renderHanukkiah() {
+    const prog = store.get();
+    const lit = new Set(Object.keys(prog.candles || {}).filter((k) => prog.candles[k] > 0).map(Number));
+    const xs = [330, 295, 260, 225, 135, 100, 65, 30];
+    const prev = this.prevLit || lit;
+    const candle = (n, x) => {
+      const on = lit.has(n), fresh = on && !prev.has(n);
+      return `<g class="${fresh ? 'fresh' : ''}"><rect x="${x - 6}" y="62" width="12" height="30" rx="2" fill="${on ? '#f6eed6' : '#7d7563'}"/>`
+        + (on ? `<path class="fl" d="M${x} 38 C${x + 8} 48 ${x + 7} 56 ${x} 60 C${x - 7} 56 ${x - 8} 48 ${x} 38 Z" fill="#ffae3a"/><path d="M${x} 47 C${x + 4} 52 ${x + 4} 56 ${x} 58 C${x - 4} 56 ${x - 4} 52 ${x} 47 Z" fill="#fff2b0"/>` : '')
+        + `<text x="${x}" y="110" text-anchor="middle" font-size="11" fill="${on ? '#ffdb7a' : '#8f876f'}">${n}</text></g>`;
+    };
+    const svg = `<svg viewBox="0 0 360 120" role="img" aria-label="חנוכייה: ${lit.size} נרות דולקים">
+      <rect x="14" y="92" width="332" height="7" rx="3" fill="#c9932a"/>
+      <rect x="174" y="92" width="12" height="18" fill="#c9932a"/><rect x="150" y="108" width="60" height="8" rx="3" fill="#c9932a"/>
+      ${xs.map((x, i) => candle(i + 1, x)).join('')}
+      <rect x="172" y="34" width="16" height="58" rx="2" fill="#f6eed6"/>
+      <path class="fl" d="M180 8 C190 20 189 28 180 32 C171 28 170 20 180 8 Z" fill="#ffae3a"/><path d="M180 18 C185 24 185 28 180 30 C175 28 175 24 180 18 Z" fill="#fff2b0"/>
+    </svg>`;
+    $('hanukkiah').innerHTML = svg + `<p>${lit.size ? `הדלקתם ${lit.size} ${lit.size === 1 ? 'נר' : 'נרות'} מתוך 8` : 'כל לילה שתסיימו ידליק כאן נר'}</p>`;
+    this.prevLit = lit;
   }
 
   // phones and small windows get a lighter HUD
@@ -515,7 +539,6 @@ class App {
     input.enabled = false;
     resetInput();
     showJoystick(false);
-    if (this.mode === 'guest') return;
     const prog = store.get();
     prog.maxNight = Math.max(prog.maxNight || 1, Math.min(8, stats.n + 1));
     prog.candles = prog.candles || {};
@@ -579,6 +602,7 @@ class App {
     this.endGame();
     this.pickedNight = false;
     this.mode = 'solo';
+    this.renderHanukkiah();
     this.ui.show('sc-title');
   }
 }
